@@ -1,0 +1,2899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediRoute – Family Health OS</title>
+<style>
+  /* ===== DESIGN TOKENS ===== */
+  :root {
+    --blue-50: #EFF6FF;
+    --blue-100: #DBEAFE;
+    --blue-200: #BFDBFE;
+    --blue-400: #60A5FA;
+    --blue-500: #3B82F6;
+    --blue-600: #2563EB;
+    --blue-700: #1D4ED8;
+    --blue-900: #1E3A8A;
+    --teal-400: #2DD4BF;
+    --teal-500: #14B8A6;
+    --green-400: #4ADE80;
+    --green-500: #22C55E;
+    --green-600: #16A34A;
+    --amber-400: #FBBF24;
+    --amber-500: #F59E0B;
+    --red-400: #F87171;
+    --red-500: #EF4444;
+    --red-600: #DC2626;
+    --purple-400: #C084FC;
+    --purple-500: #A855F7;
+    --rose-400: #FB7185;
+    --rose-500: #F43F5E;
+    --gray-50: #F9FAFB;
+    --gray-100: #F3F4F6;
+    --gray-200: #E5E7EB;
+    --gray-300: #D1D5DB;
+    --gray-400: #9CA3AF;
+    --gray-500: #6B7280;
+    --gray-600: #4B5563;
+    --gray-700: #374151;
+    --gray-800: #1F2937;
+    --gray-900: #111827;
+ 
+    --primary: var(--blue-600);
+    --primary-light: var(--blue-50);
+    --success: var(--green-500);
+    --warning: var(--amber-500);
+    --danger: var(--red-500);
+ 
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+    --radius-2xl: 24px;
+    --radius-full: 9999px;
+ 
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+    --shadow-lg: 0 10px 30px rgba(0,0,0,0.10), 0 4px 8px rgba(0,0,0,0.05);
+    --shadow-xl: 0 20px 50px rgba(0,0,0,0.12), 0 8px 16px rgba(0,0,0,0.06);
+    --shadow-blue: 0 8px 24px rgba(37,99,235,0.25);
+ 
+    --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+    --font-mono: 'SF Mono', 'Fira Code', monospace;
+ 
+    --nav-height: 72px;
+    --header-height: 60px;
+  }
+ 
+  /* ===== RESET & BASE ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: var(--font-sans);
+    background: #F8FAFC;
+    color: var(--gray-800);
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { cursor: pointer; border: none; background: none; font-family: inherit; }
+  input, select, textarea { font-family: inherit; }
+  img { max-width: 100%; display: block; }
+  a { text-decoration: none; color: inherit; }
+ 
+  /* ===== SCROLLBAR ===== */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--gray-300); border-radius: 99px; }
+ 
+  /* ===== LAYOUT ===== */
+  #app {
+    max-width: 430px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background: #fff;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 0 60px rgba(0,0,0,0.15);
+  }
+ 
+  .screen {
+    display: none;
+    min-height: calc(100vh - var(--nav-height));
+    padding-bottom: calc(var(--nav-height) + 16px);
+    animation: screenIn 0.32s cubic-bezier(0.34,1.26,0.64,1) both;
+  }
+  .screen.active { display: block; }
+ 
+  @keyframes screenIn {
+    from { opacity: 0; transform: translateY(16px) scale(0.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+ 
+  /* ===== TOP HEADER ===== */
+  .top-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+    padding: 0 20px;
+    height: var(--header-height);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+  .header-btn {
+    width: 36px; height: 36px;
+    border-radius: var(--radius-full);
+    background: var(--gray-100);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .header-btn:active { transform: scale(0.92); background: var(--gray-200); }
+  .notif-badge {
+    position: absolute;
+    top: 4px; right: 4px;
+    width: 8px; height: 8px;
+    background: var(--red-500);
+    border-radius: 99px;
+    border: 1.5px solid #fff;
+  }
+  .avatar-btn {
+    width: 36px; height: 36px;
+    border-radius: var(--radius-full);
+    background: linear-gradient(135deg, var(--blue-500), var(--teal-400));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+  }
+ 
+  /* ===== BOTTOM NAV ===== */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 430px;
+    height: var(--nav-height);
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(0,0,0,0.07);
+    display: flex;
+    align-items: center;
+    z-index: 200;
+    padding: 0 4px;
+    gap: 2px;
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 4px;
+    border-radius: var(--radius-lg);
+    gap: 3px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .nav-item:active { transform: scale(0.92); }
+  .nav-icon {
+    font-size: 20px;
+    transition: transform 0.2s cubic-bezier(0.34,1.56,0.64,1);
+    line-height: 1;
+  }
+  .nav-label {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--gray-400);
+    transition: color 0.2s;
+    letter-spacing: 0.1px;
+  }
+  .nav-item.active .nav-icon { transform: translateY(-2px) scale(1.12); }
+  .nav-item.active .nav-label { color: var(--blue-600); font-weight: 700; }
+  .nav-item.active::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 28px; height: 3px;
+    background: var(--blue-600);
+    border-radius: 0 0 4px 4px;
+  }
+  .nav-emergency {
+    width: 52px; height: 52px;
+    border-radius: var(--radius-full);
+    background: linear-gradient(135deg, var(--red-500), var(--rose-500));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 4px 16px rgba(239,68,68,0.45);
+    flex-shrink: 0;
+    margin: 0 2px;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .nav-emergency:active { transform: scale(0.92); }
+  .nav-emergency-pulse {
+    position: absolute;
+    inset: -4px;
+    border-radius: var(--radius-full);
+    border: 2px solid rgba(239,68,68,0.35);
+    animation: pulse-ring 2s ease-out infinite;
+  }
+  @keyframes pulse-ring {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1.3); opacity: 0; }
+  }
+ 
+  /* ===== SHARED COMPONENTS ===== */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    margin-bottom: 12px;
+  }
+  .section-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--gray-800);
+    letter-spacing: -0.3px;
+  }
+  .section-link {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--blue-600);
+  }
+ 
+  .card {
+    background: #fff;
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .card:active { transform: scale(0.98); box-shadow: var(--shadow-sm); }
+ 
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+  }
+  .badge-green { background: #DCFCE7; color: var(--green-600); }
+  .badge-red { background: #FEE2E2; color: var(--red-600); }
+  .badge-blue { background: var(--blue-50); color: var(--blue-700); }
+  .badge-amber { background: #FEF3C7; color: #92400E; }
+  .badge-purple { background: #F3E8FF; color: #6D28D9; }
+  .badge-gray { background: var(--gray-100); color: var(--gray-600); }
+ 
+  .pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: var(--radius-full);
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .pill-btn:active { transform: scale(0.95); }
+  .pill-primary { background: var(--blue-600); color: #fff; box-shadow: var(--shadow-blue); }
+  .pill-secondary { background: var(--blue-50); color: var(--blue-700); }
+  .pill-danger { background: var(--red-500); color: #fff; box-shadow: 0 4px 12px rgba(239,68,68,0.35); }
+ 
+  .btn-icon {
+    width: 40px; height: 40px;
+    border-radius: var(--radius-md);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    transition: all 0.18s;
+  }
+  .btn-icon:active { transform: scale(0.9); }
+ 
+  .divider { height: 1px; background: var(--gray-100); margin: 0 20px; }
+ 
+  .page-padding { padding: 0 20px; }
+  .section-gap { margin-bottom: 28px; }
+ 
+  /* progress bar */
+  .progress-bar {
+    height: 6px;
+    background: var(--gray-100);
+    border-radius: var(--radius-full);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: var(--radius-full);
+    background: linear-gradient(90deg, var(--blue-600), var(--teal-400));
+    transition: width 1.2s cubic-bezier(0.16,1,0.3,1);
+  }
+ 
+  /* ===== SCROLL ROWS ===== */
+  .scroll-row {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding: 4px 20px 8px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .scroll-row::-webkit-scrollbar { display: none; }
+ 
+  /* ==============================
+     SCREEN 1: DASHBOARD
+     ============================== */
+  #screen-home .hero-section {
+    background: linear-gradient(135deg, #1E40AF 0%, #1D4ED8 40%, #0EA5E9 100%);
+    padding: 24px 20px 32px;
+    position: relative;
+    overflow: hidden;
+  }
+  #screen-home .hero-section::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 200px; height: 200px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 50%;
+  }
+  #screen-home .hero-section::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; left: -20px;
+    width: 160px; height: 160px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 50%;
+  }
+  .hero-greeting { color: rgba(255,255,255,0.75); font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+  .hero-name { color: #fff; font-size: 22px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 20px; }
+  .health-score-row { display: flex; gap: 12px; align-items: stretch; }
+ 
+  .health-score-card {
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(10px);
+    border-radius: var(--radius-xl);
+    padding: 16px;
+    flex: 1;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .score-label { color: rgba(255,255,255,0.75); font-size: 12px; font-weight: 500; margin-bottom: 6px; }
+  .score-value { color: #fff; font-size: 32px; font-weight: 800; letter-spacing: -1px; line-height: 1; }
+  .score-sub { color: rgba(255,255,255,0.6); font-size: 11px; margin-top: 2px; }
+ 
+  .score-ring-card {
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(10px);
+    border-radius: var(--radius-xl);
+    padding: 16px;
+    width: 120px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255,255,255,0.2);
+    gap: 8px;
+  }
+  .ring-svg { width: 64px; height: 64px; }
+  .ring-label { color: rgba(255,255,255,0.85); font-size: 11px; font-weight: 600; text-align: center; }
+ 
+  /* quick actions */
+  .quick-actions {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    padding: 0 20px;
+  }
+  .quick-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .quick-action-icon {
+    width: 52px; height: 52px;
+    border-radius: var(--radius-xl);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+    box-shadow: var(--shadow-md);
+  }
+  .quick-action:active .quick-action-icon { transform: scale(0.88); }
+  .quick-action-label { font-size: 11px; font-weight: 600; color: var(--gray-600); text-align: center; line-height: 1.3; }
+ 
+  /* medicine reminder card */
+  .med-reminder-card {
+    margin: 0 20px;
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+  }
+  .med-reminder-header {
+    background: linear-gradient(135deg, var(--blue-600), var(--blue-500));
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .med-reminder-title { color: #fff; font-size: 14px; font-weight: 700; }
+  .med-reminder-sub { color: rgba(255,255,255,0.75); font-size: 12px; }
+  .med-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    gap: 12px;
+    background: #fff;
+    border-bottom: 1px solid var(--gray-50);
+    transition: background 0.15s;
+  }
+  .med-item:last-child { border-bottom: none; }
+  .med-dot {
+    width: 38px; height: 38px;
+    border-radius: var(--radius-md);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .med-info { flex: 1; }
+  .med-name { font-size: 14px; font-weight: 600; color: var(--gray-800); }
+  .med-detail { font-size: 12px; color: var(--gray-400); margin-top: 1px; }
+  .med-check {
+    width: 28px; height: 28px;
+    border-radius: var(--radius-full);
+    border: 2px solid var(--gray-200);
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .med-check.done { background: var(--green-500); border-color: var(--green-500); color: #fff; }
+ 
+  /* family preview */
+  .family-preview-card {
+    width: 90px;
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+    background: #fff;
+    cursor: pointer;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .family-preview-card:active { transform: scale(0.95); }
+  .family-avatar {
+    height: 70px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px;
+  }
+  .family-card-info { padding: 8px; }
+  .family-card-name { font-size: 12px; font-weight: 700; color: var(--gray-800); text-align: center; }
+  .family-card-status { font-size: 10px; text-align: center; margin-top: 3px; }
+ 
+  /* activity feed */
+  .activity-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 20px;
+    background: #fff;
+    border-bottom: 1px solid var(--gray-50);
+  }
+  .activity-icon {
+    width: 36px; height: 36px;
+    border-radius: var(--radius-full);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .activity-content { flex: 1; }
+  .activity-title { font-size: 13px; font-weight: 600; color: var(--gray-800); }
+  .activity-sub { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+  .activity-time { font-size: 11px; color: var(--gray-300); white-space: nowrap; }
+ 
+  /* upcoming appt */
+  .appt-card {
+    margin: 0 20px;
+    border-radius: var(--radius-xl);
+    padding: 16px;
+    display: flex;
+    gap: 14px;
+    box-shadow: var(--shadow-md);
+    background: #fff;
+  }
+  .appt-date-box {
+    width: 48px;
+    border-radius: var(--radius-md);
+    background: var(--blue-50);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 8px 4px;
+    flex-shrink: 0;
+  }
+  .appt-date-day { font-size: 22px; font-weight: 800; color: var(--blue-600); line-height: 1; }
+  .appt-date-month { font-size: 11px; font-weight: 600; color: var(--blue-400); text-transform: uppercase; }
+  .appt-info { flex: 1; }
+  .appt-doctor { font-size: 15px; font-weight: 700; color: var(--gray-800); }
+  .appt-specialty { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+  .appt-meta { display: flex; gap: 8px; margin-top: 8px; align-items: center; flex-wrap: wrap; }
+ 
+  /* ==============================
+     SCREEN 2: FAMILY
+     ============================== */
+  .family-member-card {
+    margin: 0 20px 12px;
+    border-radius: var(--radius-xl);
+    padding: 16px;
+    box-shadow: var(--shadow-md);
+    background: #fff;
+    cursor: pointer;
+    transition: all 0.22s;
+  }
+  .family-member-card:active { transform: scale(0.98); box-shadow: var(--shadow-sm); }
+  .fmc-header { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+  .fmc-avatar {
+    width: 56px; height: 56px;
+    border-radius: var(--radius-full);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    flex-shrink: 0;
+  }
+  .fmc-name { font-size: 16px; font-weight: 700; color: var(--gray-800); letter-spacing: -0.2px; }
+  .fmc-age { font-size: 13px; color: var(--gray-400); margin-top: 1px; }
+  .fmc-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .fmc-stats { display: flex; gap: 12px; }
+  .fmc-stat { flex: 1; background: var(--gray-50); border-radius: var(--radius-md); padding: 10px; }
+  .fmc-stat-label { font-size: 11px; color: var(--gray-400); font-weight: 500; margin-bottom: 3px; }
+  .fmc-stat-value { font-size: 14px; font-weight: 700; color: var(--gray-700); }
+  .health-bar-row { margin-top: 12px; }
+  .health-bar-label { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .health-bar-text { font-size: 12px; font-weight: 600; color: var(--gray-600); }
+  .health-bar-pct { font-size: 12px; font-weight: 700; color: var(--blue-600); }
+ 
+  /* ==============================
+     SCREEN 3: MEDICINES
+     ============================== */
+  .med-time-section { margin-bottom: 24px; }
+  .med-time-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 20px; margin-bottom: 10px;
+  }
+  .med-time-icon {
+    width: 36px; height: 36px;
+    border-radius: var(--radius-md);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .med-time-title { font-size: 15px; font-weight: 700; color: var(--gray-700); }
+  .med-time-count { font-size: 12px; color: var(--gray-400); margin-left: auto; }
+ 
+  .medicine-card {
+    margin: 0 20px 10px;
+    border-radius: var(--radius-xl);
+    padding: 14px 16px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    box-shadow: var(--shadow-sm);
+    background: #fff;
+    border: 1.5px solid transparent;
+    transition: all 0.2s;
+  }
+  .medicine-card.taken { border-color: var(--green-500); background: #F0FDF4; }
+  .medicine-card.missed { border-color: var(--red-400); background: #FFF5F5; }
+  .med-pill-icon {
+    width: 44px; height: 44px;
+    border-radius: var(--radius-md);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .med-card-info { flex: 1; }
+  .med-card-name { font-size: 14px; font-weight: 700; color: var(--gray-800); }
+  .med-card-dose { font-size: 12px; color: var(--gray-500); margin-top: 2px; }
+  .med-card-for { font-size: 11px; color: var(--gray-400); margin-top: 1px; }
+  .med-action-btn {
+    width: 34px; height: 34px;
+    border-radius: var(--radius-full);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    transition: all 0.18s;
+    cursor: pointer;
+  }
+  .med-action-btn:active { transform: scale(0.85); }
+  .med-action-btn.take { background: var(--green-500); color: #fff; }
+  .med-action-btn.taken-done { background: #DCFCE7; color: var(--green-600); }
+  .med-action-btn.skip { background: var(--gray-100); color: var(--gray-400); }
+ 
+  /* adherence card */
+  .adherence-card {
+    margin: 0 20px;
+    border-radius: var(--radius-xl);
+    padding: 18px;
+    background: linear-gradient(135deg, var(--blue-600), var(--teal-500));
+    box-shadow: var(--shadow-blue);
+    color: #fff;
+    margin-bottom: 20px;
+  }
+  .adherence-title { font-size: 13px; font-weight: 600; opacity: 0.8; margin-bottom: 4px; }
+  .adherence-value { font-size: 36px; font-weight: 800; letter-spacing: -1px; margin-bottom: 10px; }
+  .adherence-bar { height: 8px; background: rgba(255,255,255,0.25); border-radius: 99px; overflow: hidden; }
+  .adherence-fill { height: 100%; background: rgba(255,255,255,0.9); border-radius: 99px; width: 87%; }
+  .adherence-meta { display: flex; justify-content: space-between; margin-top: 10px; }
+  .adherence-stat { text-align: center; }
+  .adherence-stat-val { font-size: 17px; font-weight: 800; }
+  .adherence-stat-lbl { font-size: 11px; opacity: 0.7; }
+ 
+  /* ==============================
+     SCREEN 4: RECORDS / PRESCRIPTIONS
+     ============================== */
+  .search-bar {
+    margin: 0 20px 16px;
+    position: relative;
+  }
+  .search-input {
+    width: 100%;
+    padding: 12px 16px 12px 42px;
+    border-radius: var(--radius-xl);
+    border: 1.5px solid var(--gray-200);
+    background: var(--gray-50);
+    font-size: 14px;
+    color: var(--gray-700);
+    outline: none;
+    transition: all 0.2s;
+  }
+  .search-input:focus { border-color: var(--blue-500); background: #fff; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+  .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--gray-400); }
+ 
+  .rx-card {
+    margin: 0 20px 12px;
+    border-radius: var(--radius-xl);
+    padding: 16px;
+    box-shadow: var(--shadow-md);
+    background: #fff;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .rx-card:active { transform: scale(0.98); }
+  .rx-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .rx-doctor { font-size: 15px; font-weight: 700; color: var(--gray-800); }
+  .rx-date { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+  .rx-icon {
+    width: 42px; height: 42px;
+    border-radius: var(--radius-md);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .rx-meds { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .rx-footer { display: flex; justify-content: space-between; align-items: center; }
+ 
+  /* upload zone */
+  .upload-zone {
+    margin: 0 20px 20px;
+    border: 2px dashed var(--blue-200);
+    border-radius: var(--radius-xl);
+    padding: 24px;
+    text-align: center;
+    background: var(--blue-50);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .upload-zone:active { border-color: var(--blue-500); background: var(--blue-100); }
+  .upload-zone-icon { font-size: 32px; margin-bottom: 8px; }
+  .upload-zone-title { font-size: 14px; font-weight: 700; color: var(--blue-700); margin-bottom: 4px; }
+  .upload-zone-sub { font-size: 12px; color: var(--blue-400); }
+ 
+  /* filter tabs */
+  .filter-tabs { display: flex; gap: 8px; padding: 0 20px 16px; overflow-x: auto; scrollbar-width: none; }
+  .filter-tabs::-webkit-scrollbar { display: none; }
+  .filter-tab {
+    padding: 7px 14px;
+    border-radius: var(--radius-full);
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--gray-100);
+    color: var(--gray-500);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.18s;
+    flex-shrink: 0;
+  }
+  .filter-tab.active { background: var(--blue-600); color: #fff; }
+ 
+  /* ==============================
+     SCREEN 5: EMERGENCY
+     ============================== */
+  #screen-emergency {
+    background: linear-gradient(160deg, #0F172A 0%, #1E1B4B 60%, #4C1D95 100%);
+    min-height: 100vh;
+  }
+  .emergency-header {
+    padding: 20px 20px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .emergency-title { color: #fff; font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+  .emergency-sub { color: rgba(255,255,255,0.5); font-size: 12px; }
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(239,68,68,0.2);
+    border: 1px solid rgba(239,68,68,0.4);
+    border-radius: var(--radius-full);
+    padding: 4px 10px;
+  }
+  .live-dot { width: 7px; height: 7px; background: var(--red-500); border-radius: 50%; animation: blink 1.1s ease infinite; }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .live-text { color: var(--red-400); font-size: 11px; font-weight: 700; letter-spacing: 0.5px; }
+ 
+  .qr-container {
+    margin: 24px 20px 0;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    backdrop-filter: blur(10px);
+    border-radius: 24px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  .qr-frame {
+    width: 180px; height: 180px;
+    background: #fff;
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow: 0 0 40px rgba(139,92,246,0.4);
+    position: relative;
+    overflow: hidden;
+  }
+  .qr-svg { width: 100%; height: 100%; }
+  .qr-shimmer {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.4) 50%, transparent 100%);
+    transform: translateX(-100%);
+    animation: shimmer 3s ease infinite;
+  }
+  @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+  .qr-person { color: #fff; font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
+  .qr-blood {
+    background: var(--red-500);
+    color: #fff;
+    padding: 4px 14px;
+    border-radius: var(--radius-full);
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    box-shadow: 0 4px 12px rgba(239,68,68,0.5);
+  }
+ 
+  .emergency-info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 16px 20px 0;
+  }
+  .ei-card {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: var(--radius-lg);
+    padding: 14px;
+    backdrop-filter: blur(8px);
+  }
+  .ei-card-full { grid-column: 1 / -1; }
+  .ei-label { color: rgba(255,255,255,0.5); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+  .ei-value { color: #fff; font-size: 13px; font-weight: 600; line-height: 1.5; }
+  .ei-tag {
+    display: inline-block;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: var(--radius-full);
+    padding: 3px 10px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.85);
+    margin: 2px;
+  }
+ 
+  .sos-area {
+    margin: 20px 20px 0;
+    display: flex;
+    gap: 10px;
+  }
+  .sos-btn {
+    flex: 1;
+    background: linear-gradient(135deg, var(--red-500), var(--rose-500));
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-xl);
+    padding: 16px;
+    font-size: 15px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(239,68,68,0.5);
+    letter-spacing: 0.3px;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .sos-btn::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background: linear-gradient(135deg, rgba(255,255,255,0.2), transparent);
+  }
+  .sos-btn:active { transform: scale(0.96); }
+  .share-btn {
+    flex: 1;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
+    border-radius: var(--radius-xl);
+    padding: 16px;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    backdrop-filter: blur(8px);
+  }
+  .share-btn:active { transform: scale(0.96); background: rgba(255,255,255,0.18); }
+ 
+  /* ==============================
+     SCREEN 6: PROFILE
+     ============================== */
+  .profile-hero {
+    background: linear-gradient(135deg, var(--blue-700), var(--blue-500));
+    padding: 28px 20px 40px;
+    text-align: center;
+    position: relative;
+  }
+  .profile-avatar-wrap { position: relative; display: inline-block; margin-bottom: 12px; }
+  .profile-avatar {
+    width: 80px; height: 80px;
+    border-radius: var(--radius-full);
+    background: rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px;
+    margin: 0 auto;
+    border: 3px solid rgba(255,255,255,0.4);
+  }
+  .profile-edit-btn {
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 26px; height: 26px;
+    background: #fff;
+    border-radius: var(--radius-full);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    box-shadow: var(--shadow-md);
+  }
+  .profile-name { color: #fff; font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+  .profile-sub { color: rgba(255,255,255,0.7); font-size: 13px; margin-top: 3px; }
+  .profile-stats { display: flex; gap: 1px; background: rgba(255,255,255,0.15); border-radius: var(--radius-xl); margin-top: 16px; overflow: hidden; }
+  .profile-stat { flex: 1; padding: 12px 8px; text-align: center; background: rgba(255,255,255,0.08); }
+  .profile-stat-val { color: #fff; font-size: 17px; font-weight: 800; }
+  .profile-stat-lbl { color: rgba(255,255,255,0.65); font-size: 11px; margin-top: 2px; }
+ 
+  .settings-section { margin-bottom: 8px; }
+  .settings-section-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gray-400);
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    padding: 16px 20px 8px;
+  }
+  .settings-card { margin: 0 20px; border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--shadow-sm); background: #fff; }
+  .settings-item {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    gap: 12px;
+    border-bottom: 1px solid var(--gray-50);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .settings-item:last-child { border-bottom: none; }
+  .settings-item:active { background: var(--gray-50); }
+  .settings-item-icon {
+    width: 36px; height: 36px;
+    border-radius: var(--radius-md);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .settings-item-text { flex: 1; }
+  .settings-item-title { font-size: 14px; font-weight: 600; color: var(--gray-700); }
+  .settings-item-sub { font-size: 12px; color: var(--gray-400); margin-top: 1px; }
+  .settings-arrow { color: var(--gray-300); font-size: 14px; }
+  .toggle-switch {
+    width: 44px; height: 26px;
+    background: var(--green-500);
+    border-radius: var(--radius-full);
+    position: relative;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s;
+  }
+  .toggle-switch.off { background: var(--gray-200); }
+  .toggle-knob {
+    position: absolute;
+    top: 3px; right: 3px;
+    width: 20px; height: 20px;
+    background: #fff;
+    border-radius: var(--radius-full);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    transition: right 0.2s;
+  }
+  .toggle-switch.off .toggle-knob { right: auto; left: 3px; }
+ 
+  /* ==============================
+     TIMELINE SCREEN
+     ============================== */
+  .timeline-item {
+    display: flex;
+    gap: 14px;
+    padding: 0 20px 24px;
+    position: relative;
+  }
+  .timeline-line {
+    position: absolute;
+    left: 38px;
+    top: 24px;
+    bottom: 0;
+    width: 2px;
+    background: var(--gray-100);
+  }
+  .timeline-item:last-child .timeline-line { display: none; }
+  .timeline-dot {
+    width: 36px; height: 36px;
+    border-radius: var(--radius-full);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+    z-index: 1;
+    box-shadow: var(--shadow-sm);
+  }
+  .timeline-content { flex: 1; }
+  .timeline-date { font-size: 11px; font-weight: 600; color: var(--gray-400); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .timeline-card { background: #fff; border-radius: var(--radius-lg); padding: 14px; box-shadow: var(--shadow-sm); }
+  .timeline-title { font-size: 14px; font-weight: 700; color: var(--gray-800); margin-bottom: 4px; }
+  .timeline-detail { font-size: 13px; color: var(--gray-500); line-height: 1.5; }
+ 
+  /* ==============================
+     ANALYTICS SCREEN
+     ============================== */
+  .analytics-score-hero {
+    margin: 0 20px 20px;
+    background: linear-gradient(135deg, #1E3A8A, var(--blue-600));
+    border-radius: var(--radius-xl);
+    padding: 22px;
+    color: #fff;
+  }
+  .analytics-score-label { font-size: 12px; opacity: 0.7; margin-bottom: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .analytics-score-row { display: flex; align-items: flex-end; gap: 12px; }
+  .analytics-score-big { font-size: 52px; font-weight: 900; letter-spacing: -2px; line-height: 1; }
+  .analytics-score-info { padding-bottom: 6px; }
+  .analytics-score-max { font-size: 18px; opacity: 0.6; }
+  .analytics-score-trend { font-size: 13px; font-weight: 600; color: #4ADE80; }
+  .analytics-rings { display: flex; justify-content: space-around; margin-top: 18px; }
+  .ar-item { text-align: center; }
+  .ar-label { font-size: 11px; opacity: 0.7; margin-top: 6px; }
+  .ar-val { font-size: 13px; font-weight: 700; }
+ 
+  .chart-card {
+    margin: 0 20px 16px;
+    background: #fff;
+    border-radius: var(--radius-xl);
+    padding: 18px;
+    box-shadow: var(--shadow-md);
+  }
+  .chart-title { font-size: 14px; font-weight: 700; color: var(--gray-800); margin-bottom: 4px; }
+  .chart-sub { font-size: 12px; color: var(--gray-400); margin-bottom: 16px; }
+  .mini-chart { height: 70px; display: flex; align-items: flex-end; gap: 6px; }
+  .mini-bar {
+    flex: 1;
+    border-radius: 4px 4px 0 0;
+    position: relative;
+    transition: height 0.8s cubic-bezier(0.16,1,0.3,1);
+    min-height: 8px;
+  }
+  .mini-chart-labels { display: flex; gap: 6px; margin-top: 6px; }
+  .mini-chart-label { flex: 1; text-align: center; font-size: 10px; color: var(--gray-400); }
+ 
+  .line-chart { position: relative; height: 80px; margin-bottom: 8px; }
+  .line-chart svg { width: 100%; height: 100%; }
+ 
+  .metric-row {
+    display: flex;
+    gap: 10px;
+    margin: 0 20px 16px;
+  }
+  .metric-card {
+    flex: 1;
+    background: #fff;
+    border-radius: var(--radius-xl);
+    padding: 16px;
+    box-shadow: var(--shadow-md);
+  }
+  .metric-label { font-size: 11px; font-weight: 600; color: var(--gray-400); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .metric-value { font-size: 22px; font-weight: 800; color: var(--gray-800); letter-spacing: -0.5px; margin-bottom: 4px; }
+  .metric-trend { font-size: 12px; font-weight: 600; }
+  .trend-up { color: var(--red-500); }
+  .trend-down { color: var(--green-500); }
+  .trend-stable { color: var(--amber-500); }
+ 
+  /* ==============================
+     PHARMACY SCREEN
+     ============================== */
+  .pharmacy-card {
+    margin: 0 20px 12px;
+    background: #fff;
+    border-radius: var(--radius-xl);
+    padding: 16px;
+    box-shadow: var(--shadow-md);
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .pharmacy-card:active { transform: scale(0.98); }
+  .pharmacy-icon {
+    width: 52px; height: 52px;
+    border-radius: var(--radius-lg);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+  }
+  .pharmacy-info { flex: 1; }
+  .pharmacy-name { font-size: 15px; font-weight: 700; color: var(--gray-800); }
+  .pharmacy-address { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+  .pharmacy-meta { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .pharmacy-distance { font-size: 12px; font-weight: 600; color: var(--blue-600); }
+  .pharmacy-nav {
+    width: 36px; height: 36px;
+    background: var(--blue-50);
+    border-radius: var(--radius-md);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+    color: var(--blue-600);
+  }
+ 
+  /* ==============================
+     NOTIFICATIONS SCREEN
+     ============================== */
+  .notif-item {
+    display: flex;
+    gap: 12px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--gray-50);
+    background: #fff;
+    transition: background 0.15s;
+    position: relative;
+  }
+  .notif-item.unread { background: var(--blue-50); }
+  .notif-item:active { background: var(--gray-50); }
+  .notif-item-icon {
+    width: 42px; height: 42px;
+    border-radius: var(--radius-full);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .notif-content { flex: 1; }
+  .notif-title { font-size: 14px; font-weight: 600; color: var(--gray-800); margin-bottom: 3px; }
+  .notif-body { font-size: 13px; color: var(--gray-500); line-height: 1.4; }
+  .notif-time { font-size: 11px; color: var(--gray-400); white-space: nowrap; align-self: flex-start; }
+  .unread-dot { width: 8px; height: 8px; background: var(--blue-500); border-radius: 99px; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); }
+ 
+  /* ==============================
+     APPOINTMENTS SCREEN
+     ============================== */
+  .cal-strip {
+    display: flex;
+    gap: 8px;
+    padding: 0 20px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .cal-strip::-webkit-scrollbar { display: none; }
+  .cal-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 10px;
+    border-radius: var(--radius-lg);
+    background: var(--gray-50);
+    cursor: pointer;
+    transition: all 0.18s;
+    min-width: 48px;
+    flex-shrink: 0;
+    border: 2px solid transparent;
+  }
+  .cal-day.active { background: var(--blue-600); }
+  .cal-day.has-appt { border-color: var(--blue-300); }
+  .cal-day-label { font-size: 11px; font-weight: 600; color: var(--gray-400); text-transform: uppercase; margin-bottom: 4px; }
+  .cal-day.active .cal-day-label { color: rgba(255,255,255,0.7); }
+  .cal-day-num { font-size: 18px; font-weight: 800; color: var(--gray-700); }
+  .cal-day.active .cal-day-num { color: #fff; }
+  .cal-dot { width: 5px; height: 5px; background: var(--blue-500); border-radius: 99px; margin-top: 4px; }
+  .cal-day.active .cal-dot { background: rgba(255,255,255,0.7); }
+ 
+  .appt-full-card {
+    margin: 0 20px 12px;
+    border-radius: var(--radius-xl);
+    background: #fff;
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .appt-full-card:active { transform: scale(0.98); }
+  .appt-accent-bar { height: 4px; }
+  .appt-full-body { padding: 16px; }
+  .appt-full-time { font-size: 12px; font-weight: 700; color: var(--gray-400); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .appt-full-doctor { font-size: 16px; font-weight: 800; color: var(--gray-800); letter-spacing: -0.3px; }
+  .appt-full-specialty { font-size: 13px; color: var(--gray-400); margin-top: 2px; margin-bottom: 12px; }
+  .appt-full-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+ 
+  /* ==============================
+     PAGE TRANSITIONS & SKELETON
+     ============================== */
+  .skeleton {
+    background: linear-gradient(90deg, var(--gray-100) 25%, var(--gray-50) 50%, var(--gray-100) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-wave 1.5s ease infinite;
+    border-radius: var(--radius-md);
+  }
+  @keyframes skeleton-wave {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+ 
+  /* ripple */
+  .ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.3);
+    transform: scale(0);
+    animation: ripple-anim 0.5s linear;
+    pointer-events: none;
+  }
+  @keyframes ripple-anim {
+    to { transform: scale(4); opacity: 0; }
+  }
+ 
+  /* toast */
+  .toast {
+    position: fixed;
+    bottom: calc(var(--nav-height) + 16px);
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--gray-800);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: var(--radius-full);
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 9999;
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    max-width: 300px;
+    text-align: center;
+    box-shadow: var(--shadow-xl);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+ 
+  /* floating add button */
+  .fab {
+    position: fixed;
+    bottom: calc(var(--nav-height) + 20px);
+    right: max(16px, calc(50% - 215px + 16px));
+    width: 52px; height: 52px;
+    background: linear-gradient(135deg, var(--blue-600), var(--teal-500));
+    border-radius: var(--radius-full);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    color: #fff;
+    box-shadow: var(--shadow-blue);
+    cursor: pointer;
+    z-index: 150;
+    transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .fab:active { transform: scale(0.88); }
+  .fab.hidden { transform: scale(0); opacity: 0; }
+ 
+  /* ===== MISC ===== */
+  .pt-16 { padding-top: 16px; }
+  .pb-16 { padding-bottom: 16px; }
+  .mb-8 { margin-bottom: 8px; }
+  .text-center { text-align: center; }
+  .flex-center { display: flex; align-items: center; justify-content: center; }
+ 
+  /* Scroll padding for sticky header */
+  .scrollable-content { overflow-y: auto; }
+ 
+  /* health indicator dot */
+  .h-indicator {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; font-weight: 600;
+  }
+  .h-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+ 
+  @media (min-width: 430px) {
+    .bottom-nav { max-width: 430px; }
+    .fab { right: calc(50% - 215px + 16px + 52px + 8px); }
+  }
+</style>
+</head>
+<body>
+ 
+<div id="app">
+ 
+  <!-- TOP HEADER -->
+  <div class="top-header" id="top-header">
+    <div class="header-actions">
+      <div class="header-btn" onclick="navigate('notifications')">
+        🔔
+        <span class="notif-badge"></span>
+      </div>
+      <div class="avatar-btn">RS</div>
+    </div>
+  </div>
+ 
+  <!-- ============ SCREEN: HOME ============ -->
+  <div class="screen active" id="screen-home">
+    <!-- Hero -->
+    <div class="hero-section" style="margin-top:-1px;">
+      <div class="hero-greeting">Good morning 🌤</div>
+      <div class="hero-name">Rajesh Sharma's Family</div>
+      <div class="health-score-row">
+        <div class="health-score-card">
+          <div class="score-label">Family Health Score</div>
+          <div class="score-value">82<span style="font-size:18px;opacity:0.7;">/100</span></div>
+          <div class="score-sub">↑ 4 pts from last week</div>
+          <div style="margin-top:10px;">
+            <div class="progress-bar" style="background:rgba(255,255,255,0.2);">
+              <div class="progress-fill" style="width:82%;background:linear-gradient(90deg,#4ADE80,#22D3EE);"></div>
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;margin-top:10px;">
+            <div><div style="color:rgba(255,255,255,0.6);font-size:10px;">Medicines</div><div style="color:#fff;font-size:13px;font-weight:700;">87%</div></div>
+            <div><div style="color:rgba(255,255,255,0.6);font-size:10px;">Checkups</div><div style="color:#fff;font-size:13px;font-weight:700;">75%</div></div>
+            <div><div style="color:rgba(255,255,255,0.6);font-size:10px;">Activity</div><div style="color:#fff;font-size:13px;font-weight:700;">91%</div></div>
+          </div>
+        </div>
+        <div class="score-ring-card">
+          <svg class="ring-svg" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="6"/>
+            <circle cx="32" cy="32" r="26" fill="none" stroke="url(#rg)" stroke-width="6" stroke-dasharray="163" stroke-dashoffset="29" stroke-linecap="round" transform="rotate(-90 32 32)"/>
+            <defs>
+              <linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#4ADE80"/>
+                <stop offset="100%" stop-color="#22D3EE"/>
+              </linearGradient>
+            </defs>
+            <text x="32" y="37" text-anchor="middle" fill="white" font-size="13" font-weight="800" font-family="system-ui">82</text>
+          </svg>
+          <div class="ring-label">Health<br>Score</div>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- Quick Actions -->
+    <div style="padding:20px 0 4px;">
+      <div class="quick-actions">
+        <div class="quick-action" onclick="navigate('family')">
+          <div class="quick-action-icon" style="background:linear-gradient(135deg,#DBEAFE,#EFF6FF);">👨‍👩‍👧‍👦</div>
+          <div class="quick-action-label">Add Member</div>
+        </div>
+        <div class="quick-action" onclick="navigate('records')">
+          <div class="quick-action-icon" style="background:linear-gradient(135deg,#D1FAE5,#ECFDF5);">📋</div>
+          <div class="quick-action-label">Upload Rx</div>
+        </div>
+        <div class="quick-action" onclick="navigate('pharmacy')">
+          <div class="quick-action-icon" style="background:linear-gradient(135deg,#FEF3C7,#FFFBEB);">💊</div>
+          <div class="quick-action-label">Find Pharmacy</div>
+        </div>
+        <div class="quick-action" onclick="navigate('emergency')">
+          <div class="quick-action-icon" style="background:linear-gradient(135deg,#FEE2E2,#FFF5F5);">🆘</div>
+          <div class="quick-action-label">Emergency QR</div>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- Today's Medicines -->
+    <div style="margin:24px 0 0;" class="section-gap">
+      <div class="section-header">
+        <div class="section-title">Today's Medicines</div>
+        <div class="section-link" onclick="navigate('medicines')">See All</div>
+      </div>
+      <div class="med-reminder-card">
+        <div class="med-reminder-header">
+          <span style="font-size:20px;">☀️</span>
+          <div>
+            <div class="med-reminder-title">Morning Dose</div>
+            <div class="med-reminder-sub">3 of 4 taken · 8:00 AM</div>
+          </div>
+          <div style="margin-left:auto;">
+            <div class="badge badge-green">87% done</div>
+          </div>
+        </div>
+        <div class="med-item">
+          <div class="med-dot" style="background:#DBEAFE;">💊</div>
+          <div class="med-info">
+            <div class="med-name">Metformin 500mg</div>
+            <div class="med-detail">Rajesh · After breakfast</div>
+          </div>
+          <div class="med-check done" onclick="toggleMed(this)">✓</div>
+        </div>
+        <div class="med-item">
+          <div class="med-dot" style="background:#D1FAE5;">🧪</div>
+          <div class="med-info">
+            <div class="med-name">Amlodipine 5mg</div>
+            <div class="med-detail">Priya · With water</div>
+          </div>
+          <div class="med-check done" onclick="toggleMed(this)">✓</div>
+        </div>
+        <div class="med-item">
+          <div class="med-dot" style="background:#FEF3C7;">🔴</div>
+          <div class="med-info">
+            <div class="med-name">Calcium + D3</div>
+            <div class="med-detail">Meera (Grandma) · After milk</div>
+          </div>
+          <div class="med-check" onclick="toggleMed(this)"></div>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- Family Overview -->
+    <div class="section-gap" style="margin-top:28px;">
+      <div class="section-header">
+        <div class="section-title">Family Overview</div>
+        <div class="section-link" onclick="navigate('family')">View All</div>
+      </div>
+      <div class="scroll-row">
+        <div class="family-preview-card" onclick="navigate('family')">
+          <div class="family-avatar" style="background:linear-gradient(135deg,#DBEAFE,#EFF6FF);">👨</div>
+          <div class="family-card-info">
+            <div class="family-card-name">Rajesh</div>
+            <div class="family-card-status"><span class="h-indicator"><span class="h-dot" style="background:var(--amber-500)"></span>Moderate</span></div>
+          </div>
+        </div>
+        <div class="family-preview-card" onclick="navigate('family')">
+          <div class="family-avatar" style="background:linear-gradient(135deg,#FCE7F3,#FDF2F8);">👩</div>
+          <div class="family-card-info">
+            <div class="family-card-name">Priya</div>
+            <div class="family-card-status"><span class="h-indicator"><span class="h-dot" style="background:var(--green-500)"></span>Good</span></div>
+          </div>
+        </div>
+        <div class="family-preview-card" onclick="navigate('family')">
+          <div class="family-avatar" style="background:linear-gradient(135deg,#D1FAE5,#ECFDF5);">👦</div>
+          <div class="family-card-info">
+            <div class="family-card-name">Aryan</div>
+            <div class="family-card-status"><span class="h-indicator"><span class="h-dot" style="background:var(--green-500)"></span>Great</span></div>
+          </div>
+        </div>
+        <div class="family-preview-card" onclick="navigate('family')">
+          <div class="family-avatar" style="background:linear-gradient(135deg,#F3E8FF,#FAF5FF);">👧</div>
+          <div class="family-card-info">
+            <div class="family-card-name">Ananya</div>
+            <div class="family-card-status"><span class="h-indicator"><span class="h-dot" style="background:var(--green-500)"></span>Great</span></div>
+          </div>
+        </div>
+        <div class="family-preview-card" onclick="navigate('family')">
+          <div class="family-avatar" style="background:linear-gradient(135deg,#FEF3C7,#FFFBEB);">👵</div>
+          <div class="family-card-info">
+            <div class="family-card-name">Meera</div>
+            <div class="family-card-status"><span class="h-indicator"><span class="h-dot" style="background:var(--amber-500)"></span>Needs Care</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- Upcoming Appointment -->
+    <div class="section-gap">
+      <div class="section-header">
+        <div class="section-title">Upcoming Appointment</div>
+        <div class="section-link" onclick="navigate('appointments')">All</div>
+      </div>
+      <div class="appt-card">
+        <div class="appt-date-box">
+          <div class="appt-date-day">14</div>
+          <div class="appt-date-month">Jun</div>
+        </div>
+        <div class="appt-info">
+          <div class="appt-doctor">Dr. Anil Kapoor</div>
+          <div class="appt-specialty">Cardiologist · Apollo Hospital</div>
+          <div class="appt-meta">
+            <div class="badge badge-blue">🕐 10:30 AM</div>
+            <div class="badge badge-green">Confirmed</div>
+            <div class="badge badge-gray">Rajesh</div>
+          </div>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- Recent Activity -->
+    <div class="section-gap">
+      <div class="section-header">
+        <div class="section-title">Recent Activity</div>
+        <div class="section-link" onclick="navigate('timeline')">Timeline</div>
+      </div>
+      <div style="border-radius:var(--radius-xl);overflow:hidden;box-shadow:var(--shadow-md);">
+        <div class="activity-item">
+          <div class="activity-icon" style="background:#DBEAFE;">💉</div>
+          <div class="activity-content">
+            <div class="activity-title">Blood test completed</div>
+            <div class="activity-sub">Rajesh · HbA1c: 7.2% (Controlled)</div>
+          </div>
+          <div class="activity-time">2h ago</div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-icon" style="background:#D1FAE5;">✅</div>
+          <div class="activity-content">
+            <div class="activity-title">Prescription refilled</div>
+            <div class="activity-sub">Priya · MedPlus Pharmacy</div>
+          </div>
+          <div class="activity-time">5h ago</div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-icon" style="background:#FEE2E2;">🏥</div>
+          <div class="activity-content">
+            <div class="activity-title">Doctor visit logged</div>
+            <div class="activity-sub">Meera · Dr. Ramesh, Ortho</div>
+          </div>
+          <div class="activity-time">Yesterday</div>
+        </div>
+        <div class="activity-item" style="border-bottom:none;">
+          <div class="activity-icon" style="background:#F3E8FF;">📋</div>
+          <div class="activity-content">
+            <div class="activity-title">New prescription uploaded</div>
+            <div class="activity-sub">Ananya · Dr. Sunita, Pediatrics</div>
+          </div>
+          <div class="activity-time">2 days ago</div>
+        </div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ============ SCREEN: FAMILY ============ -->
+  <div class="screen" id="screen-family">
+    <div style="padding:20px 0 0;">
+      <div style="padding:0 20px;margin-bottom:16px;">
+        <div style="font-size:22px;font-weight:800;color:var(--gray-800);letter-spacing:-0.5px;">Family Members</div>
+        <div style="font-size:14px;color:var(--gray-400);margin-top:3px;">5 members · All health profiles</div>
+      </div>
+      <div style="display:flex;gap:10px;padding:0 20px 16px;overflow-x:auto;scrollbar-width:none;">
+        <div class="badge badge-green" style="padding:7px 14px;font-size:12px;white-space:nowrap;">✓ 3 Healthy</div>
+        <div class="badge badge-amber" style="padding:7px 14px;font-size:12px;white-space:nowrap;">⚠ 2 Needs Attention</div>
+        <div class="badge badge-blue" style="padding:7px 14px;font-size:12px;white-space:nowrap;">💊 12 Active Meds</div>
+      </div>
+    </div>
+ 
+    <!-- Father -->
+    <div class="family-member-card">
+      <div class="fmc-header">
+        <div class="fmc-avatar" style="background:linear-gradient(135deg,#DBEAFE,#BFDBFE);">👨</div>
+        <div style="flex:1;">
+          <div class="fmc-name">Rajesh Sharma</div>
+          <div class="fmc-age">Father · 52 yrs · Blood: <strong style="color:var(--red-500);">B+</strong></div>
+          <div class="fmc-badges">
+            <span class="badge badge-amber">Diabetic T2</span>
+            <span class="badge badge-red">Hypertension</span>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+          <span class="badge badge-amber">Moderate</span>
+          <span style="font-size:20px;font-weight:800;color:var(--amber-500);">76<span style="font-size:12px;color:var(--gray-400);">/100</span></span>
+        </div>
+      </div>
+      <div class="fmc-stats">
+        <div class="fmc-stat">
+          <div class="fmc-stat-label">BP</div>
+          <div class="fmc-stat-value">138/88</div>
+        </div>
+        <div class="fmc-stat">
+          <div class="fmc-stat-label">Sugar</div>
+          <div class="fmc-stat-value">142 mg</div>
+        </div>
+        <div class="fmc-stat">
+          <div class="fmc-stat-label">Meds</div>
+          <div class="fmc-stat-value">4 daily</div>
+        </div>
+      </div>
+      <div class="health-bar-row">
+        <div class="health-bar-label">
+          <span class="health-bar-text">Health Score</span>
+          <span class="health-bar-pct">76%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:76%;background:linear-gradient(90deg,var(--amber-500),var(--amber-400));"></div></div>
+      </div>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--gray-50);display:flex;gap:8px;">
+        <div style="flex:1;font-size:12px;color:var(--gray-500);"><span style="font-weight:600;color:var(--gray-700);">Allergies:</span> Penicillin, Sulfa drugs</div>
+      </div>
+    </div>
+ 
+    <!-- Mother -->
+    <div class="family-member-card">
+      <div class="fmc-header">
+        <div class="fmc-avatar" style="background:linear-gradient(135deg,#FCE7F3,#FDF2F8);">👩</div>
+        <div style="flex:1;">
+          <div class="fmc-name">Priya Sharma</div>
+          <div class="fmc-age">Mother · 48 yrs · Blood: <strong style="color:var(--red-500);">O+</strong></div>
+          <div class="fmc-badges">
+            <span class="badge badge-blue">Thyroid</span>
+            <span class="badge badge-gray">Mild Anemia</span>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+          <span class="badge badge-green">Good</span>
+          <span style="font-size:20px;font-weight:800;color:var(--green-500);">85<span style="font-size:12px;color:var(--gray-400);">/100</span></span>
+        </div>
+      </div>
+      <div class="fmc-stats">
+        <div class="fmc-stat">
+          <div class="fmc-stat-label">TSH</div>
+          <div class="fmc-stat-value">2.8 mIU</div>
+        </div>
+        <div class="fmc-stat">
+          <div class="fmc-stat-label">Hb</div>
+          <div class="fmc-stat-value">11.2 g</div>
+        </div>
+        <div class="fmc-stat">
+          <div class="fmc-stat-label">Meds</div>
+          <div class="fmc-stat-value">2 daily</div>
+        </div>
+      </div>
+      <div class="health-bar-row">
+        <div class="health-bar-label">
+          <span class="health-bar-text">Health Score</span>
+          <span class="health-bar-pct">85%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:85%;"></div></div>
+      </div>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--gray-50);">
+        <div style="font-size:12px;color:var(--gray-500);"><span style="font-weight:600;color:var(--gray-700);">Allergies:</span> None known · <span style="font-weight:600;color:var(--gray-700);">Emergency:</span> +91 98765 43210</div>
+      </div>
+    </div>
+ 
+    <!-- Son -->
+    <div class="family-member-card">
+      <div class="fmc-header">
+        <div class="fmc-avatar" style="background:linear-gradient(135deg,#D1FAE5,#ECFDF5);">👦</div>
+        <div style="flex:1;">
+          <div class="fmc-name">Aryan Sharma</div>
+          <div class="fmc-age">Son · 22 yrs · Blood: <strong style="color:var(--red-500);">B+</strong></div>
+          <div class="fmc-badges">
+            <span class="badge badge-blue">Seasonal Allergies</span>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+          <span class="badge badge-green">Excellent</span>
+          <span style="font-size:20px;font-weight:800;color:var(--green-500);">93<span style="font-size:12px;color:var(--gray-400);">/100</span></span>
+        </div>
+      </div>
+      <div class="fmc-stats">
+        <div class="fmc-stat"><div class="fmc-stat-label">BMI</div><div class="fmc-stat-value">22.4</div></div>
+        <div class="fmc-stat"><div class="fmc-stat-label">Last Visit</div><div class="fmc-stat-value">Mar '25</div></div>
+        <div class="fmc-stat"><div class="fmc-stat-label">Meds</div><div class="fmc-stat-value">Seasonal</div></div>
+      </div>
+      <div class="health-bar-row">
+        <div class="health-bar-label"><span class="health-bar-text">Health Score</span><span class="health-bar-pct">93%</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:93%;"></div></div>
+      </div>
+    </div>
+ 
+    <!-- Daughter -->
+    <div class="family-member-card">
+      <div class="fmc-header">
+        <div class="fmc-avatar" style="background:linear-gradient(135deg,#F3E8FF,#FAF5FF);">👧</div>
+        <div style="flex:1;">
+          <div class="fmc-name">Ananya Sharma</div>
+          <div class="fmc-age">Daughter · 17 yrs · Blood: <strong style="color:var(--red-500);">A+</strong></div>
+          <div class="fmc-badges">
+            <span class="badge badge-purple">Mild Asthma</span>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+          <span class="badge badge-green">Good</span>
+          <span style="font-size:20px;font-weight:800;color:var(--green-500);">88<span style="font-size:12px;color:var(--gray-400);">/100</span></span>
+        </div>
+      </div>
+      <div class="fmc-stats">
+        <div class="fmc-stat"><div class="fmc-stat-label">Peak Flow</div><div class="fmc-stat-value">380 L/m</div></div>
+        <div class="fmc-stat"><div class="fmc-stat-label">Inhaler</div><div class="fmc-stat-value">PRN</div></div>
+        <div class="fmc-stat"><div class="fmc-stat-label">Meds</div><div class="fmc-stat-value">1 PRN</div></div>
+      </div>
+      <div class="health-bar-row">
+        <div class="health-bar-label"><span class="health-bar-text">Health Score</span><span class="health-bar-pct">88%</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:88%;"></div></div>
+      </div>
+    </div>
+ 
+    <!-- Grandmother -->
+    <div class="family-member-card">
+      <div class="fmc-header">
+        <div class="fmc-avatar" style="background:linear-gradient(135deg,#FEF3C7,#FFFBEB);">👵</div>
+        <div style="flex:1;">
+          <div class="fmc-name">Meera Devi</div>
+          <div class="fmc-age">Grandmother · 74 yrs · Blood: <strong style="color:var(--red-500);">O-</strong></div>
+          <div class="fmc-badges">
+            <span class="badge badge-red">Osteoarthritis</span>
+            <span class="badge badge-amber">Hypertension</span>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+          <span class="badge badge-amber">Needs Care</span>
+          <span style="font-size:20px;font-weight:800;color:var(--amber-500);">68<span style="font-size:12px;color:var(--gray-400);">/100</span></span>
+        </div>
+      </div>
+      <div class="fmc-stats">
+        <div class="fmc-stat"><div class="fmc-stat-label">BP</div><div class="fmc-stat-value">148/92</div></div>
+        <div class="fmc-stat"><div class="fmc-stat-label">Vitamin D</div><div class="fmc-stat-value">22 ng/mL</div></div>
+        <div class="fmc-stat"><div class="fmc-stat-label">Meds</div><div class="fmc-stat-value">5 daily</div></div>
+      </div>
+      <div class="health-bar-row">
+        <div class="health-bar-label"><span class="health-bar-text">Health Score</span><span class="health-bar-pct">68%</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:68%;background:linear-gradient(90deg,var(--amber-500),var(--amber-400));"></div></div>
+      </div>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--gray-50);">
+        <div style="font-size:12px;color:var(--gray-500);"><span style="font-weight:600;color:var(--gray-700);">Allergies:</span> NSAIDs, Aspirin · <span style="font-weight:600;color:var(--gray-700);">Emergency:</span> +91 98765 43210</div>
+      </div>
+    </div>
+ 
+    <div style="padding:0 20px 8px;">
+      <button class="pill-btn pill-primary" style="width:100%;justify-content:center;" onclick="showToast('➕ Add family member feature coming soon!')">
+        ➕ Add Family Member
+      </button>
+    </div>
+  </div>
+ 
+  <!-- ============ SCREEN: MEDICINES ============ -->
+  <div class="screen" id="screen-medicines">
+    <div style="padding:20px 0 16px;">
+      <div style="padding:0 20px 16px;">
+        <div style="font-size:22px;font-weight:800;color:var(--gray-800);letter-spacing:-0.5px;">Medicine Tracker</div>
+        <div style="font-size:14px;color:var(--gray-400);margin-top:3px;">Wednesday, June 10 · 5 members</div>
+      </div>
+ 
+      <!-- Adherence card -->
+      <div class="adherence-card">
+        <div class="adherence-title">THIS WEEK'S ADHERENCE</div>
+        <div class="adherence-value">87%</div>
+        <div class="adherence-bar"><div class="adherence-fill"></div></div>
+        <div class="adherence-meta">
+          <div class="adherence-stat">
+            <div class="adherence-stat-val">52</div>
+            <div class="adherence-stat-lbl">Taken</div>
+          </div>
+          <div class="adherence-stat">
+            <div class="adherence-stat-val">6</div>
+            <div class="adherence-stat-lbl">Missed</div>
+          </div>
+          <div class="adherence-stat">
+            <div class="adherence-stat-val">2</div>
+            <div class="adherence-stat-lbl">Skipped</div>
+          </div>
+          <div class="adherence-stat">
+            <div class="adherence-stat-val">12</div>
+            <div class="adherence-stat-lbl">Total/day</div>
+          </div>
+        </div>
+      </div>
+ 
+      <!-- Morning -->
+      <div class="med-time-section">
+        <div class="med-time-header">
+          <div class="med-time-icon" style="background:#FEF9C3;">☀️</div>
+          <div class="med-time-title">Morning · 8:00 AM</div>
+          <div class="med-time-count">4 medicines</div>
+        </div>
+        <div class="medicine-card taken">
+          <div class="med-pill-icon" style="background:#DCFCE7;">💊</div>
+          <div class="med-card-info">
+            <div class="med-card-name">Metformin 500mg</div>
+            <div class="med-card-dose">1 tablet · After breakfast</div>
+            <div class="med-card-for">Rajesh · Type 2 Diabetes</div>
+          </div>
+          <div class="med-action-btn taken-done">✓</div>
+        </div>
+        <div class="medicine-card taken">
+          <div class="med-pill-icon" style="background:#DCFCE7;">🔵</div>
+          <div class="med-card-info">
+            <div class="med-card-name">Amlodipine 5mg</div>
+            <div class="med-card-dose">1 tablet · Before breakfast</div>
+            <div class="med-card-for">Priya · Blood Pressure</div>
+          </div>
+          <div class="med-action-btn taken-done">✓</div>
+        </div>
+        <div class="medicine-card">
+          <div class="med-pill-icon" style="background:#F3E8FF;">🟣</div>
+          <div class="med-card-info">
+            <div class="med-card-name">Eltroxin 50mcg</div>
+            <div class="med-card-dose">1 tablet · Empty stomach</div>
+            <div class="med-card-for">Priya · Hypothyroidism</div>
+          </div>
+          <div class="med-action-btn take" onclick="markTaken(this)">+</div>
+        </div>
+        <div class="medicine-card">
+          <div class="med-pill-icon" style="background:#FEF3C7;">🟡</div>
+          <div class="med-card-info">
+            <div class="med-card-name">Calcium + D3 500mg</div>
+            <div class="med-card-dose">1 tablet · After milk</div>
+            <div class="med-card-for">Meera · Osteoarthritis</div>
+          </div>
+          <div class="med-action-btn take" onclick="markTaken(this)">+</div>
+        </div>
+      </div>
+ 
+      <!-- Afternoon -->
+      <div class="med-time-section">
+        <div class="med-time-header">
+          <div class="med-time-icon" style="background:#FEF3C7;">🌤</div>
+          <div class="med-time-title">Afternoon · 2:00 PM</div>
+          <div class="med-time-count">3 medicines</div>
+        </div>
+        <div class="medicine-card taken">
+          <div class="med-pill-icon" style="background:#DCFCE7;">💊</div>
+          <div class="med-card-info">
+            <div class="med-card-name">Metformin 500mg</div>
+            <div class="med-card-dose">1 tablet · After lunch</div>
+            <div class="med-card-for">Rajesh · Type 2 Diabetes</div>
+          </div>
+          <div class="med-action-btn taken-done">✓</div>
+        </div>
+        <div class="medicine-card">
+          <div class="med-pill-icon" style="background:#FEE2E2;">🔴</div>
+          <div class="med-card-info">
+            <div class="med-card-name">Ferrous Sulfate 200mg</div>
+            <div class="med-card-dose">1 tablet · After lunch</div>
+            <div class="med-card-for">Priya · Iron deficiency</div>
+          </div>
+          <div class="med-action-btn take" onclick="markTaken(this)">+</div>
+        </div>
+        <div class="medicine-card">
+          <div class="med-pill-icon" style="background:#DBEAFE;">💙</div>
+          <div class="med-card-info">
+            <div class="med-card-name">Telmisartan 40mg</div>
+            <div class="med-card-dose">1 tablet · After food</div>
+            <div class="med-card-for">Meera · Hypertension</div>
+          </div>
+          <div class="med-action-btn take" onclick="markTaken(this)">+</div>
+        </div>
+      </div>
+ 
+      <!-- Night -->
+      <div class="med-time-section">
+        <div class="med-time-header">
+          <div class="med-time-icon" style="background:#EDE9FE;">🌙</div>
+          <div class="med-time-title">Night · 9:00 PM</div>
+          <div class="med-time-count">5 medicines</div>
+        </div>
+        <div class="medicine-card">
+          <div class="med-pill-icon" style="background:#DBEAFE;">💊</div>
+          <div class="med-card-info">
+            <div class="med-card-name">Atorvastatin 10mg</div>
+            <div class="med-card-dose">1 tablet · After dinner</div>
+            <div class="med-card-for">Rajesh · Cholesterol</div>
+          </div>
+          <div class="med-action-btn take" onclick="markTaken(this)">+</div>
+        </div>
+        <div class="medicine-card">
+          <div class="med-pill-icon" style="background:#DCFCE7;">🟢</div>
+          <div class="med-card-info">
+            <div class="med-card-name">Aspirin 75mg</div>
+            <div class="med-card-dose">1 tablet · After dinner</div>
+            <div class="med-card-for">Rajesh · Cardio prevention</div>
+          </div>
+          <div class="med-action-btn take" onclick="markTaken(this)">+</div>
+        </div>
+        <div class="medicine-card">
+          <div class="med-pill-icon" style="background:#F3E8FF;">💜</div>
+          <div class="med-card-info">
+            <div class="med-card-name">Pantoprazole 40mg</div>
+            <div class="med-card-dose">1 tablet · Before dinner</div>
+            <div class="med-card-for">Meera · Acid reflux</div>
+          </div>
+          <div class="med-action-btn take" onclick="markTaken(this)">+</div>
+        </div>
+        <div class="medicine-card">
+          <div class="med-pill-icon" style="background:#FEE2E2;">🔴</div>
+          <div class="med-card-info">
+            <div class="med-card-name">Diclofenac Gel (topical)</div>
+            <div class="med-card-dose">Apply on knee · Bedtime</div>
+            <div class="med-card-for">Meera · Arthritis pain</div>
+          </div>
+          <div class="med-action-btn take" onclick="markTaken(this)">+</div>
+        </div>
+        <div class="medicine-card">
+          <div class="med-pill-icon" style="background:#FEF3C7;">🟡</div>
+          <div class="med-card-info">
+            <div class="med-card-name">Salbutamol Inhaler</div>
+            <div class="med-card-dose">2 puffs as needed</div>
+            <div class="med-card-for">Ananya · Asthma (PRN)</div>
+          </div>
+          <div class="med-action-btn skip">–</div>
+        </div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ============ SCREEN: RECORDS (PRESCRIPTIONS) ============ -->
+  <div class="screen" id="screen-records">
+    <div style="padding:20px 0 16px;">
+      <div style="padding:0 20px 16px;">
+        <div style="font-size:22px;font-weight:800;color:var(--gray-800);letter-spacing:-0.5px;">Prescription Vault</div>
+        <div style="font-size:14px;color:var(--gray-400);margin-top:3px;">18 prescriptions · All secured</div>
+      </div>
+ 
+      <!-- Upload Zone -->
+      <div class="upload-zone" onclick="showToast('📷 Camera/Gallery upload coming soon!')">
+        <div class="upload-zone-icon">📤</div>
+        <div class="upload-zone-title">Upload Prescription</div>
+        <div class="upload-zone-sub">Tap to scan or pick from gallery · PDF/JPG/PNG</div>
+      </div>
+ 
+      <!-- Search -->
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" type="search" placeholder="Search prescriptions, doctors…" />
+      </div>
+ 
+      <!-- Filter tabs -->
+      <div class="filter-tabs">
+        <div class="filter-tab active">All</div>
+        <div class="filter-tab">Cardiology</div>
+        <div class="filter-tab">Endocrinology</div>
+        <div class="filter-tab">Orthopedics</div>
+        <div class="filter-tab">Pediatrics</div>
+        <div class="filter-tab">General</div>
+      </div>
+ 
+      <!-- Prescription cards -->
+      <div class="rx-card">
+        <div class="rx-header">
+          <div>
+            <div class="rx-doctor">Dr. Anil Kapoor</div>
+            <div class="rx-date">Cardiologist · Apollo Hospital · 2 Jun 2025</div>
+          </div>
+          <div class="rx-icon" style="background:#FEE2E2;">❤️</div>
+        </div>
+        <div class="rx-meds">
+          <span class="badge badge-blue">Aspirin 75mg</span>
+          <span class="badge badge-blue">Atorvastatin 10mg</span>
+          <span class="badge badge-blue">Metoprolol 25mg</span>
+        </div>
+        <div class="rx-footer">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="badge badge-red">Cardiology</span>
+            <span style="font-size:12px;color:var(--gray-400);">Rajesh</span>
+          </div>
+          <button class="pill-btn pill-secondary" style="padding:6px 12px;font-size:12px;" onclick="showToast('📄 Opening prescription…')">View PDF</button>
+        </div>
+      </div>
+ 
+      <div class="rx-card">
+        <div class="rx-header">
+          <div>
+            <div class="rx-doctor">Dr. Sunita Rao</div>
+            <div class="rx-date">Endocrinologist · Fortis Hospital · 28 May 2025</div>
+          </div>
+          <div class="rx-icon" style="background:#D1FAE5;">🧬</div>
+        </div>
+        <div class="rx-meds">
+          <span class="badge badge-blue">Eltroxin 50mcg</span>
+          <span class="badge badge-blue">Ferrous Sulfate 200mg</span>
+        </div>
+        <div class="rx-footer">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="badge badge-green">Endocrinology</span>
+            <span style="font-size:12px;color:var(--gray-400);">Priya</span>
+          </div>
+          <button class="pill-btn pill-secondary" style="padding:6px 12px;font-size:12px;" onclick="showToast('📄 Opening prescription…')">View PDF</button>
+        </div>
+      </div>
+ 
+      <div class="rx-card">
+        <div class="rx-header">
+          <div>
+            <div class="rx-doctor">Dr. Ramesh Nair</div>
+            <div class="rx-date">Orthopedics · Manipal Hospital · 20 May 2025</div>
+          </div>
+          <div class="rx-icon" style="background:#FEF3C7;">🦴</div>
+        </div>
+        <div class="rx-meds">
+          <span class="badge badge-blue">Calcium D3 500mg</span>
+          <span class="badge badge-blue">Telmisartan 40mg</span>
+          <span class="badge badge-blue">Pantoprazole 40mg</span>
+        </div>
+        <div class="rx-footer">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="badge badge-amber">Orthopedics</span>
+            <span style="font-size:12px;color:var(--gray-400);">Meera</span>
+          </div>
+          <button class="pill-btn pill-secondary" style="padding:6px 12px;font-size:12px;" onclick="showToast('📄 Opening prescription…')">View PDF</button>
+        </div>
+      </div>
+ 
+      <div class="rx-card">
+        <div class="rx-header">
+          <div>
+            <div class="rx-doctor">Dr. Kavya Menon</div>
+            <div class="rx-date">Pediatrics · Rainbow Hospital · 15 May 2025</div>
+          </div>
+          <div class="rx-icon" style="background:#F3E8FF;">👶</div>
+        </div>
+        <div class="rx-meds">
+          <span class="badge badge-blue">Salbutamol Inhaler</span>
+          <span class="badge badge-blue">Montelukast 5mg</span>
+        </div>
+        <div class="rx-footer">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="badge badge-purple">Pediatrics</span>
+            <span style="font-size:12px;color:var(--gray-400);">Ananya</span>
+          </div>
+          <button class="pill-btn pill-secondary" style="padding:6px 12px;font-size:12px;" onclick="showToast('📄 Opening prescription…')">View PDF</button>
+        </div>
+      </div>
+ 
+      <div class="rx-card">
+        <div class="rx-header">
+          <div>
+            <div class="rx-doctor">Dr. Vikram Singh</div>
+            <div class="rx-date">General Physician · Max Hospital · 5 Apr 2025</div>
+          </div>
+          <div class="rx-icon" style="background:#DBEAFE;">🩺</div>
+        </div>
+        <div class="rx-meds">
+          <span class="badge badge-blue">Azithromycin 500mg</span>
+          <span class="badge badge-blue">Cetirizine 10mg</span>
+          <span class="badge badge-blue">Vitamin C 500mg</span>
+        </div>
+        <div class="rx-footer">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="badge badge-gray">General</span>
+            <span style="font-size:12px;color:var(--gray-400);">Aryan</span>
+          </div>
+          <button class="pill-btn pill-secondary" style="padding:6px 12px;font-size:12px;" onclick="showToast('📄 Opening prescription…')">View PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ============ SCREEN: EMERGENCY ============ -->
+  <div class="screen" id="screen-emergency">
+    <div class="emergency-header">
+      <div>
+        <div class="emergency-title">Emergency Profile</div>
+        <div class="emergency-sub">Scan QR for critical info</div>
+      </div>
+      <div class="live-badge">
+        <div class="live-dot"></div>
+        <div class="live-text">LIVE</div>
+      </div>
+    </div>
+ 
+    <div class="qr-container">
+      <div class="qr-frame">
+        <!-- QR code drawn with SVG -->
+        <svg class="qr-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <rect width="100" height="100" fill="white"/>
+          <!-- top-left finder -->
+          <rect x="5" y="5" width="28" height="28" rx="4" fill="#1e3a8a"/>
+          <rect x="9" y="9" width="20" height="20" rx="2" fill="white"/>
+          <rect x="13" y="13" width="12" height="12" rx="1" fill="#1e3a8a"/>
+          <!-- top-right finder -->
+          <rect x="67" y="5" width="28" height="28" rx="4" fill="#1e3a8a"/>
+          <rect x="71" y="9" width="20" height="20" rx="2" fill="white"/>
+          <rect x="75" y="13" width="12" height="12" rx="1" fill="#1e3a8a"/>
+          <!-- bottom-left finder -->
+          <rect x="5" y="67" width="28" height="28" rx="4" fill="#1e3a8a"/>
+          <rect x="9" y="71" width="20" height="20" rx="2" fill="white"/>
+          <rect x="13" y="75" width="12" height="12" rx="1" fill="#1e3a8a"/>
+          <!-- data modules -->
+          <g fill="#1e3a8a">
+            <rect x="38" y="5" width="5" height="5"/><rect x="46" y="5" width="5" height="5"/><rect x="54" y="5" width="5" height="5"/>
+            <rect x="38" y="13" width="5" height="5"/><rect x="54" y="13" width="5" height="5"/>
+            <rect x="38" y="21" width="5" height="5"/><rect x="46" y="21" width="5" height="5"/>
+            <rect x="5" y="38" width="5" height="5"/><rect x="13" y="38" width="5" height="5"/><rect x="21" y="38" width="5" height="5"/>
+            <rect x="38" y="38" width="5" height="5"/><rect x="54" y="38" width="5" height="5"/><rect x="62" y="38" width="5" height="5"/>
+            <rect x="75" y="38" width="5" height="5"/><rect x="90" y="38" width="5" height="5"/>
+            <rect x="5" y="46" width="5" height="5"/><rect x="21" y="46" width="5" height="5"/><rect x="38" y="46" width="5" height="5"/>
+            <rect x="54" y="46" width="5" height="5"/><rect x="70" y="46" width="5" height="5"/><rect x="82" y="46" width="5" height="5"/>
+            <rect x="5" y="54" width="5" height="5"/><rect x="13" y="54" width="5" height="5"/><rect x="29" y="54" width="5" height="5"/>
+            <rect x="46" y="54" width="5" height="5"/><rect x="62" y="54" width="5" height="5"/><rect x="90" y="54" width="5" height="5"/>
+            <rect x="38" y="62" width="5" height="5"/><rect x="54" y="62" width="5" height="5"/><rect x="67" y="62" width="5" height="5"/>
+            <rect x="75" y="62" width="5" height="5"/><rect x="90" y="62" width="5" height="5"/>
+            <rect x="38" y="70" width="5" height="5"/><rect x="46" y="70" width="5" height="5"/><rect x="54" y="70" width="5" height="5"/>
+            <rect x="67" y="70" width="5" height="5"/><rect x="82" y="70" width="5" height="5"/>
+            <rect x="38" y="82" width="5" height="5"/><rect x="54" y="82" width="5" height="5"/><rect x="62" y="82" width="5" height="5"/>
+            <rect x="75" y="82" width="5" height="5"/><rect x="90" y="82" width="5" height="5"/>
+            <rect x="38" y="90" width="5" height="5"/><rect x="46" y="90" width="5" height="5"/><rect x="67" y="90" width="5" height="5"/>
+          </g>
+          <!-- center icon -->
+          <rect x="43" y="43" width="14" height="14" rx="3" fill="white"/>
+          <text x="50" y="53" text-anchor="middle" font-size="9" fill="#1e3a8a">🏥</text>
+        </svg>
+        <div class="qr-shimmer"></div>
+      </div>
+      <div class="qr-person">Rajesh Sharma</div>
+      <div class="qr-blood">B Positive</div>
+      <div style="color:rgba(255,255,255,0.5);font-size:12px;text-align:center;">Scan to access full medical profile</div>
+    </div>
+ 
+    <div class="emergency-info-grid">
+      <div class="ei-card">
+        <div class="ei-label">🩸 Blood Group</div>
+        <div class="ei-value" style="font-size:20px;font-weight:900;color:#F87171;">B+</div>
+      </div>
+      <div class="ei-card">
+        <div class="ei-label">👤 Age & Weight</div>
+        <div class="ei-value">52 yrs · 78 kg</div>
+      </div>
+      <div class="ei-card ei-card-full">
+        <div class="ei-label">⚠️ Allergies</div>
+        <div>
+          <span class="ei-tag">🚫 Penicillin</span>
+          <span class="ei-tag">🚫 Sulfa Drugs</span>
+          <span class="ei-tag">🚫 Contrast Dye</span>
+        </div>
+      </div>
+      <div class="ei-card ei-card-full">
+        <div class="ei-label">💊 Current Medications</div>
+        <div>
+          <span class="ei-tag">Metformin 500mg</span>
+          <span class="ei-tag">Amlodipine 5mg</span>
+          <span class="ei-tag">Aspirin 75mg</span>
+          <span class="ei-tag">Atorvastatin 10mg</span>
+        </div>
+      </div>
+      <div class="ei-card ei-card-full">
+        <div class="ei-label">🏥 Medical Conditions</div>
+        <div>
+          <span class="ei-tag">Type 2 Diabetes</span>
+          <span class="ei-tag">Hypertension</span>
+          <span class="ei-tag">High Cholesterol</span>
+        </div>
+      </div>
+      <div class="ei-card ei-card-full">
+        <div class="ei-label">📞 Emergency Contacts</div>
+        <div class="ei-value">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span>Priya Sharma (Wife)</span>
+            <span style="color:#60A5FA;font-weight:700;">+91 98765 43210</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span>Dr. Anil Kapoor (Cardiologist)</span>
+            <span style="color:#60A5FA;font-weight:700;">+91 99887 66554</span>
+          </div>
+        </div>
+      </div>
+    </div>
+ 
+    <div class="sos-area">
+      <button class="sos-btn" onclick="triggerSOS()">
+        🆘 SOS — CALL 108
+      </button>
+      <button class="share-btn" onclick="showToast('🔗 Medical profile link copied!')">
+        📤 Share Profile
+      </button>
+    </div>
+ 
+    <div style="height:24px;"></div>
+  </div>
+ 
+  <!-- ============ SCREEN: PROFILE ============ -->
+  <div class="screen" id="screen-profile">
+    <div class="profile-hero">
+      <div class="profile-avatar-wrap">
+        <div class="profile-avatar">👨</div>
+        <div class="profile-edit-btn">✏️</div>
+      </div>
+      <div class="profile-name">Rajesh Sharma</div>
+      <div class="profile-sub">rajesh.sharma@gmail.com · +91 98765 43210</div>
+      <div class="profile-stats">
+        <div class="profile-stat"><div class="profile-stat-val">5</div><div class="profile-stat-lbl">Members</div></div>
+        <div class="profile-stat"><div class="profile-stat-val">18</div><div class="profile-stat-lbl">Prescriptions</div></div>
+        <div class="profile-stat"><div class="profile-stat-val">87%</div><div class="profile-stat-lbl">Adherence</div></div>
+        <div class="profile-stat"><div class="profile-stat-val">82</div><div class="profile-stat-lbl">Health Score</div></div>
+      </div>
+    </div>
+ 
+    <div class="settings-section">
+      <div class="settings-section-title">Family Settings</div>
+      <div class="settings-card">
+        <div class="settings-item" onclick="navigate('family')">
+          <div class="settings-item-icon" style="background:#DBEAFE;">👨‍👩‍👧‍👦</div>
+          <div class="settings-item-text"><div class="settings-item-title">Manage Family</div><div class="settings-item-sub">5 members</div></div>
+          <div class="settings-arrow">›</div>
+        </div>
+        <div class="settings-item" onclick="showToast('👑 Upgrade to Family Pro for sharing!')">
+          <div class="settings-item-icon" style="background:#D1FAE5;">🤝</div>
+          <div class="settings-item-text"><div class="settings-item-title">Share Access</div><div class="settings-item-sub">Invite family members</div></div>
+          <div class="settings-arrow">›</div>
+        </div>
+        <div class="settings-item" onclick="showToast('🔔 Caregiver alerts configured!')">
+          <div class="settings-item-icon" style="background:#FEF3C7;">🔔</div>
+          <div class="settings-item-text"><div class="settings-item-title">Caregiver Alerts</div><div class="settings-item-sub">Get notified for missed meds</div></div>
+          <div class="settings-arrow">›</div>
+        </div>
+      </div>
+    </div>
+ 
+    <div class="settings-section">
+      <div class="settings-section-title">Notification Settings</div>
+      <div class="settings-card">
+        <div class="settings-item">
+          <div class="settings-item-icon" style="background:#FEE2E2;">💊</div>
+          <div class="settings-item-text"><div class="settings-item-title">Medicine Reminders</div><div class="settings-item-sub">30 min before dose</div></div>
+          <div class="toggle-switch" onclick="this.classList.toggle('off')"><div class="toggle-knob"></div></div>
+        </div>
+        <div class="settings-item">
+          <div class="settings-item-icon" style="background:#DBEAFE;">🏥</div>
+          <div class="settings-item-text"><div class="settings-item-title">Appointment Alerts</div><div class="settings-item-sub">1 day & 1 hour before</div></div>
+          <div class="toggle-switch" onclick="this.classList.toggle('off')"><div class="toggle-knob"></div></div>
+        </div>
+        <div class="settings-item">
+          <div class="settings-item-icon" style="background:#D1FAE5;">📊</div>
+          <div class="settings-item-text"><div class="settings-item-title">Health Tips</div><div class="settings-item-sub">Daily wellness nudges</div></div>
+          <div class="toggle-switch off" onclick="this.classList.toggle('off')"><div class="toggle-knob"></div></div>
+        </div>
+        <div class="settings-item">
+          <div class="settings-item-icon" style="background:#F3E8FF;">🆘</div>
+          <div class="settings-item-text"><div class="settings-item-title">Emergency Alerts</div><div class="settings-item-sub">SOS and critical updates</div></div>
+          <div class="toggle-switch" onclick="this.classList.toggle('off')"><div class="toggle-knob"></div></div>
+        </div>
+      </div>
+    </div>
+ 
+    <div class="settings-section">
+      <div class="settings-section-title">Emergency Settings</div>
+      <div class="settings-card">
+        <div class="settings-item" onclick="navigate('emergency')">
+          <div class="settings-item-icon" style="background:#FEE2E2;">🆘</div>
+          <div class="settings-item-text"><div class="settings-item-title">Emergency Profile</div><div class="settings-item-sub">Update QR info · Last: Today</div></div>
+          <div class="settings-arrow">›</div>
+        </div>
+        <div class="settings-item" onclick="showToast('📞 Emergency contacts updated!')">
+          <div class="settings-item-icon" style="background:#FEF3C7;">📞</div>
+          <div class="settings-item-text"><div class="settings-item-title">Emergency Contacts</div><div class="settings-item-sub">2 contacts configured</div></div>
+          <div class="settings-arrow">›</div>
+        </div>
+        <div class="settings-item">
+          <div class="settings-item-icon" style="background:#DCFCE7;">📍</div>
+          <div class="settings-item-text"><div class="settings-item-title">Location Sharing</div><div class="settings-item-sub">Share during SOS</div></div>
+          <div class="toggle-switch" onclick="this.classList.toggle('off')"><div class="toggle-knob"></div></div>
+        </div>
+      </div>
+    </div>
+ 
+    <div class="settings-section">
+      <div class="settings-section-title">Account</div>
+      <div class="settings-card">
+        <div class="settings-item" onclick="showToast('🔒 Secured with biometric auth')">
+          <div class="settings-item-icon" style="background:#DBEAFE;">🔒</div>
+          <div class="settings-item-text"><div class="settings-item-title">Privacy & Security</div><div class="settings-item-sub">Biometric · 2FA enabled</div></div>
+          <div class="settings-arrow">›</div>
+        </div>
+        <div class="settings-item" onclick="showToast('📦 Exporting your health data…')">
+          <div class="settings-item-icon" style="background:#D1FAE5;">📦</div>
+          <div class="settings-item-text"><div class="settings-item-title">Export Health Data</div><div class="settings-item-sub">PDF · JSON · FHIR</div></div>
+          <div class="settings-arrow">›</div>
+        </div>
+        <div class="settings-item" onclick="showToast('💎 MediRoute Pro – ₹299/month')">
+          <div class="settings-item-icon" style="background:linear-gradient(135deg,#FEF3C7,#FDE68A);">💎</div>
+          <div class="settings-item-text"><div class="settings-item-title">Upgrade to Pro</div><div class="settings-item-sub">Unlock AI insights & more</div></div>
+          <div class="settings-arrow">›</div>
+        </div>
+      </div>
+    </div>
+    <div style="height:16px;"></div>
+  </div>
+ 
+  <!-- ============ SCREEN: PHARMACY ============ -->
+  <div class="screen" id="screen-pharmacy">
+    <div style="padding:20px 0 16px;">
+      <div style="padding:0 20px 16px;">
+        <div style="font-size:22px;font-weight:800;color:var(--gray-800);letter-spacing:-0.5px;">Nearby Pharmacies</div>
+        <div style="font-size:14px;color:var(--gray-400);margin-top:3px;">📍 Mumbai, Maharashtra</div>
+      </div>
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input class="search-input" type="search" placeholder="Search pharmacy or medicine…" />
+      </div>
+ 
+      <!-- Map placeholder -->
+      <div style="margin:0 20px 16px;height:140px;background:linear-gradient(135deg,#EFF6FF,#DBEAFE);border-radius:var(--radius-xl);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;box-shadow:var(--shadow-md);">
+        <div style="text-align:center;">
+          <div style="font-size:36px;margin-bottom:8px;">🗺️</div>
+          <div style="font-size:13px;font-weight:600;color:var(--blue-700);">Tap to open in Maps</div>
+        </div>
+        <div style="position:absolute;top:12px;right:12px;background:#fff;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:600;color:var(--blue-600);box-shadow:var(--shadow-sm);">📍 Live</div>
+        <!-- Map pins -->
+        <div style="position:absolute;top:40%;left:45%;font-size:20px;">📍</div>
+        <div style="position:absolute;top:25%;left:65%;font-size:18px;opacity:0.7;">📍</div>
+        <div style="position:absolute;top:55%;left:25%;font-size:18px;opacity:0.7;">📍</div>
+      </div>
+ 
+      <div class="pharmacy-card">
+        <div class="pharmacy-icon" style="background:linear-gradient(135deg,#DBEAFE,#EFF6FF);">💊</div>
+        <div class="pharmacy-info">
+          <div class="pharmacy-name">MedPlus Pharmacy</div>
+          <div class="pharmacy-address">Bandra West, Mumbai – 400050</div>
+          <div class="pharmacy-meta">
+            <span class="badge badge-green">Open Now</span>
+            <span class="pharmacy-distance">0.4 km</span>
+            <span class="badge badge-blue">24/7</span>
+          </div>
+        </div>
+        <div class="pharmacy-nav" onclick="showToast('🗺️ Opening navigation…')">🧭</div>
+      </div>
+ 
+      <div class="pharmacy-card">
+        <div class="pharmacy-icon" style="background:linear-gradient(135deg,#D1FAE5,#ECFDF5);">🏥</div>
+        <div class="pharmacy-info">
+          <div class="pharmacy-name">Apollo Pharmacy</div>
+          <div class="pharmacy-address">Linking Road, Bandra – 400050</div>
+          <div class="pharmacy-meta">
+            <span class="badge badge-green">Open Now</span>
+            <span class="pharmacy-distance">0.8 km</span>
+            <span class="badge badge-purple">Delivery</span>
+          </div>
+        </div>
+        <div class="pharmacy-nav" onclick="showToast('🗺️ Opening navigation…')">🧭</div>
+      </div>
+ 
+      <div class="pharmacy-card">
+        <div class="pharmacy-icon" style="background:linear-gradient(135deg,#F3E8FF,#FAF5FF);">💉</div>
+        <div class="pharmacy-info">
+          <div class="pharmacy-name">Wellness Forever</div>
+          <div class="pharmacy-address">Santacruz West, Mumbai – 400054</div>
+          <div class="pharmacy-meta">
+            <span class="badge badge-green">Open Now</span>
+            <span class="pharmacy-distance">1.2 km</span>
+            <span class="badge badge-blue">Insurance</span>
+          </div>
+        </div>
+        <div class="pharmacy-nav" onclick="showToast('🗺️ Opening navigation…')">🧭</div>
+      </div>
+ 
+      <div class="pharmacy-card">
+        <div class="pharmacy-icon" style="background:linear-gradient(135deg,#FEF3C7,#FFFBEB);">🧪</div>
+        <div class="pharmacy-info">
+          <div class="pharmacy-name">GenMed Pharmacy</div>
+          <div class="pharmacy-address">Khar West, Mumbai – 400052</div>
+          <div class="pharmacy-meta">
+            <span class="badge badge-red">Closed</span>
+            <span class="pharmacy-distance">1.6 km</span>
+            <span style="font-size:12px;color:var(--gray-400);">Opens 9 AM</span>
+          </div>
+        </div>
+        <div class="pharmacy-nav" onclick="showToast('🗺️ Opening navigation…')">🧭</div>
+      </div>
+ 
+      <div class="pharmacy-card">
+        <div class="pharmacy-icon" style="background:linear-gradient(135deg,#FEE2E2,#FFF5F5);">🏪</div>
+        <div class="pharmacy-info">
+          <div class="pharmacy-name">Jan Aushadhi Store</div>
+          <div class="pharmacy-address">Juhu, Mumbai – 400049</div>
+          <div class="pharmacy-meta">
+            <span class="badge badge-green">Open Now</span>
+            <span class="pharmacy-distance">2.1 km</span>
+            <span class="badge badge-green">Generic Meds</span>
+          </div>
+        </div>
+        <div class="pharmacy-nav" onclick="showToast('🗺️ Opening navigation…')">🧭</div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ============ SCREEN: APPOINTMENTS ============ -->
+  <div class="screen" id="screen-appointments">
+    <div style="padding:20px 0 16px;">
+      <div style="padding:0 20px 16px;">
+        <div style="font-size:22px;font-weight:800;color:var(--gray-800);letter-spacing:-0.5px;">Appointments</div>
+        <div style="font-size:14px;color:var(--gray-400);margin-top:3px;">June 2025 · 4 upcoming</div>
+      </div>
+ 
+      <!-- Calendar strip -->
+      <div class="cal-strip">
+        <div class="cal-day"><span class="cal-day-label">Sun</span><span class="cal-day-num">8</span></div>
+        <div class="cal-day"><span class="cal-day-label">Mon</span><span class="cal-day-num">9</span></div>
+        <div class="cal-day active has-appt"><span class="cal-day-label">Tue</span><span class="cal-day-num">10</span><div class="cal-dot"></div></div>
+        <div class="cal-day has-appt"><span class="cal-day-label">Wed</span><span class="cal-day-num">11</span><div class="cal-dot"></div></div>
+        <div class="cal-day"><span class="cal-day-label">Thu</span><span class="cal-day-num">12</span></div>
+        <div class="cal-day"><span class="cal-day-label">Fri</span><span class="cal-day-num">13</span></div>
+        <div class="cal-day has-appt"><span class="cal-day-label">Sat</span><span class="cal-day-num">14</span><div class="cal-dot"></div></div>
+        <div class="cal-day"><span class="cal-day-label">Sun</span><span class="cal-day-num">15</span></div>
+        <div class="cal-day has-appt"><span class="cal-day-label">Mon</span><span class="cal-day-num">16</span><div class="cal-dot"></div></div>
+      </div>
+ 
+      <div class="appt-full-card">
+        <div class="appt-accent-bar" style="background:linear-gradient(90deg,#3B82F6,#06B6D4);"></div>
+        <div class="appt-full-body">
+          <div class="appt-full-time">TODAY · 3:30 PM</div>
+          <div class="appt-full-doctor">Dr. Suresh Kumar</div>
+          <div class="appt-full-specialty">General Physician · Kokilaben Hospital</div>
+          <div class="appt-full-meta">
+            <span class="badge badge-blue">Video Call</span>
+            <span class="badge badge-green">Confirmed</span>
+            <span class="badge badge-gray">Priya</span>
+          </div>
+        </div>
+      </div>
+ 
+      <div class="appt-full-card">
+        <div class="appt-accent-bar" style="background:linear-gradient(90deg,#8B5CF6,#EC4899);"></div>
+        <div class="appt-full-body">
+          <div class="appt-full-time">WED 11 JUN · 11:00 AM</div>
+          <div class="appt-full-doctor">Dr. Pooja Joshi</div>
+          <div class="appt-full-specialty">Gynecologist · S. L. Raheja Hospital</div>
+          <div class="appt-full-meta">
+            <span class="badge badge-purple">In-Clinic</span>
+            <span class="badge badge-green">Confirmed</span>
+            <span class="badge badge-gray">Priya</span>
+          </div>
+        </div>
+      </div>
+ 
+      <div class="appt-full-card">
+        <div class="appt-accent-bar" style="background:linear-gradient(90deg,#EF4444,#F97316);"></div>
+        <div class="appt-full-body">
+          <div class="appt-full-time">SAT 14 JUN · 10:30 AM</div>
+          <div class="appt-full-doctor">Dr. Anil Kapoor</div>
+          <div class="appt-full-specialty">Cardiologist · Apollo Hospital, Bandra</div>
+          <div class="appt-full-meta">
+            <span class="badge badge-red">In-Clinic</span>
+            <span class="badge badge-green">Confirmed</span>
+            <span class="badge badge-gray">Rajesh</span>
+          </div>
+        </div>
+      </div>
+ 
+      <div class="appt-full-card">
+        <div class="appt-accent-bar" style="background:linear-gradient(90deg,#10B981,#3B82F6);"></div>
+        <div class="appt-full-body">
+          <div class="appt-full-time">MON 16 JUN · 4:00 PM</div>
+          <div class="appt-full-doctor">Dr. Ramesh Nair</div>
+          <div class="appt-full-specialty">Orthopedic Surgeon · Hinduja Hospital</div>
+          <div class="appt-full-meta">
+            <span class="badge badge-green">In-Clinic</span>
+            <span class="badge badge-amber">Reminder Set</span>
+            <span class="badge badge-gray">Meera</span>
+          </div>
+        </div>
+      </div>
+ 
+      <div style="padding:0 20px;">
+        <button class="pill-btn pill-primary" style="width:100%;justify-content:center;" onclick="showToast('📅 Book new appointment feature coming soon!')">
+          📅 Book New Appointment
+        </button>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ============ SCREEN: TIMELINE ============ -->
+  <div class="screen" id="screen-timeline">
+    <div style="padding:20px 0 0;">
+      <div style="padding:0 20px 20px;">
+        <div style="font-size:22px;font-weight:800;color:var(--gray-800);letter-spacing:-0.5px;">Health Timeline</div>
+        <div style="font-size:14px;color:var(--gray-400);margin-top:3px;">Complete health history · 5 members</div>
+      </div>
+ 
+      <div class="timeline-item">
+        <div class="timeline-line"></div>
+        <div class="timeline-dot" style="background:#DBEAFE;">💉</div>
+        <div class="timeline-content">
+          <div class="timeline-date">Today · June 10, 2025</div>
+          <div class="timeline-card">
+            <div class="timeline-title">Blood Test – HbA1c Panel</div>
+            <div class="timeline-detail">Rajesh Sharma · Metropolis Labs · HbA1c: 7.2%, Fasting Glucose: 142mg/dL · Status: Controlled</div>
+            <div style="margin-top:8px;"><span class="badge badge-amber">Lab Report</span></div>
+          </div>
+        </div>
+      </div>
+ 
+      <div class="timeline-item">
+        <div class="timeline-line"></div>
+        <div class="timeline-dot" style="background:#FEE2E2;">❤️</div>
+        <div class="timeline-content">
+          <div class="timeline-date">June 2, 2025</div>
+          <div class="timeline-card">
+            <div class="timeline-title">Cardiology Consultation</div>
+            <div class="timeline-detail">Rajesh Sharma · Dr. Anil Kapoor, Apollo Hospital · BP: 138/88 · Rx updated · Next visit in 12 weeks</div>
+            <div style="margin-top:8px;"><span class="badge badge-red">Doctor Visit</span></div>
+          </div>
+        </div>
+      </div>
+ 
+      <div class="timeline-item">
+        <div class="timeline-line"></div>
+        <div class="timeline-dot" style="background:#D1FAE5;">🧬</div>
+        <div class="timeline-content">
+          <div class="timeline-date">May 28, 2025</div>
+          <div class="timeline-card">
+            <div class="timeline-title">Thyroid Function Test</div>
+            <div class="timeline-detail">Priya Sharma · Dr. Sunita Rao, Fortis · TSH: 2.8, T3: 1.2, T4: 8.6 · All within normal range</div>
+            <div style="margin-top:8px;"><span class="badge badge-green">Lab Report</span></div>
+          </div>
+        </div>
+      </div>
+ 
+      <div class="timeline-item">
+        <div class="timeline-line"></div>
+        <div class="timeline-dot" style="background:#FEF3C7;">🦴</div>
+        <div class="timeline-content">
+          <div class="timeline-date">May 20, 2025</div>
+          <div class="timeline-card">
+            <div class="timeline-title">Orthopedic Review</div>
+            <div class="timeline-detail">Meera Devi · Dr. Ramesh Nair, Manipal · Left knee degeneration stable · Physiotherapy recommended 3x/week</div>
+            <div style="margin-top:8px;"><span class="badge badge-amber">Doctor Visit</span></div>
+          </div>
+        </div>
+      </div>
+ 
+      <div class="timeline-item">
+        <div class="timeline-line"></div>
+        <div class="timeline-dot" style="background:#F3E8FF;">👶</div>
+        <div class="timeline-content">
+          <div class="timeline-date">May 15, 2025</div>
+          <div class="timeline-card">
+            <div class="timeline-title">Pediatric Asthma Follow-up</div>
+            <div class="timeline-detail">Ananya Sharma · Dr. Kavya Menon, Rainbow Children · Peak flow 380 L/min · Well controlled, PRN inhaler</div>
+            <div style="margin-top:8px;"><span class="badge badge-purple">Doctor Visit</span></div>
+          </div>
+        </div>
+      </div>
+ 
+      <div class="timeline-item">
+        <div class="timeline-line"></div>
+        <div class="timeline-dot" style="background:#DCFCE7;">💊</div>
+        <div class="timeline-content">
+          <div class="timeline-date">April 5, 2025</div>
+          <div class="timeline-card">
+            <div class="timeline-title">Prescription Upload</div>
+            <div class="timeline-detail">Aryan Sharma · Dr. Vikram Singh · Azithromycin course completed · Viral fever resolved</div>
+            <div style="margin-top:8px;"><span class="badge badge-blue">Prescription</span></div>
+          </div>
+        </div>
+      </div>
+ 
+      <div class="timeline-item">
+        <div class="timeline-line"></div>
+        <div class="timeline-dot" style="background:#DBEAFE;">🏥</div>
+        <div class="timeline-content">
+          <div class="timeline-date">March 18, 2025</div>
+          <div class="timeline-card">
+            <div class="timeline-title">Annual Health Checkup</div>
+            <div class="timeline-detail">Full family checkup · 5 members · All vitals recorded · Rajesh flagged for retinal screening</div>
+            <div style="margin-top:8px;"><span class="badge badge-blue">Health Event</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ============ SCREEN: ANALYTICS ============ -->
+  <div class="screen" id="screen-analytics">
+    <div style="padding:20px 0 16px;">
+      <div style="padding:0 20px 16px;">
+        <div style="font-size:22px;font-weight:800;color:var(--gray-800);letter-spacing:-0.5px;">Health Analytics</div>
+        <div style="font-size:14px;color:var(--gray-400);margin-top:3px;">Last 30 days · Family overview</div>
+      </div>
+ 
+      <div class="analytics-score-hero">
+        <div class="analytics-score-label">Family Health Score</div>
+        <div class="analytics-score-row">
+          <div class="analytics-score-big">82</div>
+          <div class="analytics-score-info">
+            <div class="analytics-score-max">/100</div>
+            <div class="analytics-score-trend">↑ +4 pts this month</div>
+          </div>
+        </div>
+        <div class="analytics-rings">
+          <div class="ar-item">
+            <svg width="52" height="52" viewBox="0 0 52 52">
+              <circle cx="26" cy="26" r="20" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="5"/>
+              <circle cx="26" cy="26" r="20" fill="none" stroke="#4ADE80" stroke-width="5" stroke-dasharray="126" stroke-dashoffset="16" stroke-linecap="round" transform="rotate(-90 26 26)"/>
+              <text x="26" y="31" text-anchor="middle" fill="white" font-size="11" font-weight="800">87%</text>
+            </svg>
+            <div class="ar-label">Meds</div>
+          </div>
+          <div class="ar-item">
+            <svg width="52" height="52" viewBox="0 0 52 52">
+              <circle cx="26" cy="26" r="20" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="5"/>
+              <circle cx="26" cy="26" r="20" fill="none" stroke="#60A5FA" stroke-width="5" stroke-dasharray="126" stroke-dashoffset="38" stroke-linecap="round" transform="rotate(-90 26 26)"/>
+              <text x="26" y="31" text-anchor="middle" fill="white" font-size="11" font-weight="800">70%</text>
+            </svg>
+            <div class="ar-label">Checkups</div>
+          </div>
+          <div class="ar-item">
+            <svg width="52" height="52" viewBox="0 0 52 52">
+              <circle cx="26" cy="26" r="20" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="5"/>
+              <circle cx="26" cy="26" r="20" fill="none" stroke="#F472B6" stroke-width="5" stroke-dasharray="126" stroke-dashoffset="11" stroke-linecap="round" transform="rotate(-90 26 26)"/>
+              <text x="26" y="31" text-anchor="middle" fill="white" font-size="11" font-weight="800">91%</text>
+            </svg>
+            <div class="ar-label">Activity</div>
+          </div>
+          <div class="ar-item">
+            <svg width="52" height="52" viewBox="0 0 52 52">
+              <circle cx="26" cy="26" r="20" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="5"/>
+              <circle cx="26" cy="26" r="20" fill="none" stroke="#FCD34D" stroke-width="5" stroke-dasharray="126" stroke-dashoffset="25" stroke-linecap="round" transform="rotate(-90 26 26)"/>
+              <text x="26" y="31" text-anchor="middle" fill="white" font-size="11" font-weight="800">80%</text>
+            </svg>
+            <div class="ar-label">Diet</div>
+          </div>
+        </div>
+      </div>
+ 
+      <!-- Metric row: BP and Sugar -->
+      <div class="metric-row" style="margin-top:16px;">
+        <div class="metric-card">
+          <div class="metric-label">Blood Pressure</div>
+          <div class="metric-value">138/88</div>
+          <div class="metric-trend trend-up">↑ +3 mmHg</div>
+          <div style="margin-top:10px;">
+            <svg viewBox="0 0 140 50" width="100%" height="40">
+              <polyline points="0,38 20,32 40,35 60,28 80,30 100,22 120,26 140,20" fill="none" stroke="#3B82F6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="0,38 20,32 40,35 60,28 80,30 100,22 120,26 140,20" fill="url(#bpGrad)" stroke="none" opacity="0.15"/>
+              <defs><linearGradient id="bpGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3B82F6"/><stop offset="100%" stop-color="transparent"/></linearGradient></defs>
+            </svg>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Blood Sugar</div>
+          <div class="metric-value">142 mg</div>
+          <div class="metric-trend trend-down">↓ −8 mg/dL</div>
+          <div style="margin-top:10px;">
+            <svg viewBox="0 0 140 50" width="100%" height="40">
+              <polyline points="0,20 20,28 40,22 60,32 80,18 100,25 120,15 140,22" fill="none" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+ 
+      <!-- Weight trend -->
+      <div class="chart-card">
+        <div class="chart-title">Family Weight Trend</div>
+        <div class="chart-sub">Monthly average · last 6 months</div>
+        <div class="mini-chart" id="weight-chart">
+          <div class="mini-bar" style="background:linear-gradient(to top,#3B82F6,#60A5FA);height:65%;"></div>
+          <div class="mini-bar" style="background:linear-gradient(to top,#3B82F6,#60A5FA);height:72%;"></div>
+          <div class="mini-bar" style="background:linear-gradient(to top,#3B82F6,#60A5FA);height:68%;"></div>
+          <div class="mini-bar" style="background:linear-gradient(to top,#3B82F6,#60A5FA);height:78%;"></div>
+          <div class="mini-bar" style="background:linear-gradient(to top,#3B82F6,#60A5FA);height:74%;"></div>
+          <div class="mini-bar" style="background:linear-gradient(to top,#14B8A6,#2DD4BF);height:80%;box-shadow:0 0 10px rgba(20,184,166,0.4);"></div>
+        </div>
+        <div class="mini-chart-labels">
+          <div class="mini-chart-label">Jan</div>
+          <div class="mini-chart-label">Feb</div>
+          <div class="mini-chart-label">Mar</div>
+          <div class="mini-chart-label">Apr</div>
+          <div class="mini-chart-label">May</div>
+          <div class="mini-chart-label">Jun</div>
+        </div>
+      </div>
+ 
+      <!-- Medication Adherence -->
+      <div class="chart-card">
+        <div class="chart-title">Medication Adherence by Member</div>
+        <div class="chart-sub">This month</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:13px;font-weight:600;color:var(--gray-700);">Rajesh</span><span style="font-size:13px;font-weight:700;color:var(--amber-500);">84%</span></div><div class="progress-bar"><div class="progress-fill" style="width:84%;background:linear-gradient(90deg,var(--amber-500),var(--amber-400));"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:13px;font-weight:600;color:var(--gray-700);">Priya</span><span style="font-size:13px;font-weight:700;color:var(--green-500);">95%</span></div><div class="progress-bar"><div class="progress-fill" style="width:95%;"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:13px;font-weight:600;color:var(--gray-700);">Aryan</span><span style="font-size:13px;font-weight:700;color:var(--green-500);">100%</span></div><div class="progress-bar"><div class="progress-fill" style="width:100%;"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:13px;font-weight:600;color:var(--gray-700);">Ananya</span><span style="font-size:13px;font-weight:700;color:var(--green-500);">92%</span></div><div class="progress-bar"><div class="progress-fill" style="width:92%;"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:13px;font-weight:600;color:var(--gray-700);">Meera</span><span style="font-size:13px;font-weight:700;color:var(--amber-500);">71%</span></div><div class="progress-bar"><div class="progress-fill" style="width:71%;background:linear-gradient(90deg,var(--amber-500),var(--amber-400));"></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ============ SCREEN: NOTIFICATIONS ============ -->
+  <div class="screen" id="screen-notifications">
+    <div style="padding:20px 0 0;">
+      <div style="padding:0 20px 16px;display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-size:22px;font-weight:800;color:var(--gray-800);letter-spacing:-0.5px;">Notifications</div>
+          <div style="font-size:14px;color:var(--gray-400);margin-top:3px;">5 unread alerts</div>
+        </div>
+        <button class="pill-btn pill-secondary" style="padding:6px 14px;font-size:12px;" onclick="showToast('✓ All notifications marked as read')">Mark all read</button>
+      </div>
+ 
+      <div style="border-radius:0;overflow:hidden;">
+        <div class="notif-item unread">
+          <div class="notif-item-icon" style="background:#FEE2E2;">💊</div>
+          <div class="notif-content">
+            <div class="notif-title">Medicine Due: Eltroxin</div>
+            <div class="notif-body">Priya's morning dose is due. Take on empty stomach with water.</div>
+          </div>
+          <div class="notif-time">Now</div>
+          <div class="unread-dot"></div>
+        </div>
+        <div class="notif-item unread">
+          <div class="notif-item-icon" style="background:#DBEAFE;">🏥</div>
+          <div class="notif-content">
+            <div class="notif-title">Appointment Today – 3:30 PM</div>
+            <div class="notif-body">Dr. Suresh Kumar (Video Call) for Priya. Join link ready.</div>
+          </div>
+          <div class="notif-time">15m ago</div>
+          <div class="unread-dot"></div>
+        </div>
+        <div class="notif-item unread">
+          <div class="notif-item-icon" style="background:#D1FAE5;">✅</div>
+          <div class="notif-content">
+            <div class="notif-title">Prescription Refill Ready</div>
+            <div class="notif-body">Metformin 500mg for Rajesh is ready at MedPlus, Bandra.</div>
+          </div>
+          <div class="notif-time">1h ago</div>
+          <div class="unread-dot"></div>
+        </div>
+        <div class="notif-item unread">
+          <div class="notif-item-icon" style="background:#FEF3C7;">📊</div>
+          <div class="notif-content">
+            <div class="notif-title">Lab Report Available</div>
+            <div class="notif-body">Rajesh's HbA1c results are ready. Tap to view full report.</div>
+          </div>
+          <div class="notif-time">2h ago</div>
+          <div class="unread-dot"></div>
+        </div>
+        <div class="notif-item unread">
+          <div class="notif-item-icon" style="background:#F3E8FF;">⚠️</div>
+          <div class="notif-content">
+            <div class="notif-title">Missed Dose Alert</div>
+            <div class="notif-body">Meera missed her Calcium D3 this morning. 2 missed this week.</div>
+          </div>
+          <div class="notif-time">3h ago</div>
+          <div class="unread-dot"></div>
+        </div>
+        <div class="notif-item">
+          <div class="notif-item-icon" style="background:#DBEAFE;">💙</div>
+          <div class="notif-content">
+            <div class="notif-title">Weekly Health Summary</div>
+            <div class="notif-body">Family health score: 82/100. Medication adherence improved by 3% this week.</div>
+          </div>
+          <div class="notif-time">Yesterday</div>
+        </div>
+        <div class="notif-item">
+          <div class="notif-item-icon" style="background:#D1FAE5;">🎯</div>
+          <div class="notif-content">
+            <div class="notif-title">Appointment Reminder</div>
+            <div class="notif-body">Dr. Anil Kapoor (Cardiology) in 4 days for Rajesh. Apollo Hospital, Bandra.</div>
+          </div>
+          <div class="notif-time">Yesterday</div>
+        </div>
+        <div class="notif-item">
+          <div class="notif-item-icon" style="background:#FEE2E2;">🆘</div>
+          <div class="notif-content">
+            <div class="notif-title">Emergency QR Updated</div>
+            <div class="notif-body">Rajesh's emergency profile was updated with new medication list.</div>
+          </div>
+          <div class="notif-time">2 days ago</div>
+        </div>
+        <div class="notif-item">
+          <div class="notif-item-icon" style="background:#FEF3C7;">💡</div>
+          <div class="notif-content">
+            <div class="notif-title">Health Tip</div>
+            <div class="notif-body">For diabetics: a 15-min walk after each meal can lower blood sugar by 10–15 mg/dL.</div>
+          </div>
+          <div class="notif-time">3 days ago</div>
+        </div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ============ BOTTOM NAV ============ -->
+  <nav class="bottom-nav" id="bottom-nav">
+    <div class="nav-item active" data-screen="home" onclick="navigate('home')">
+      <div class="nav-icon">🏠</div>
+      <div class="nav-label">Home</div>
+    </div>
+    <div class="nav-item" data-screen="family" onclick="navigate('family')">
+      <div class="nav-icon">👨‍👩‍👧</div>
+      <div class="nav-label">Family</div>
+    </div>
+    <div class="nav-item" data-screen="medicines" onclick="navigate('medicines')">
+      <div class="nav-icon">💊</div>
+      <div class="nav-label">Medicines</div>
+    </div>
+    <div class="nav-emergency" onclick="navigate('emergency')">
+      <div class="nav-emergency-pulse"></div>
+      🆘
+    </div>
+    <div class="nav-item" data-screen="records" onclick="navigate('records')">
+      <div class="nav-icon">📋</div>
+      <div class="nav-label">Records</div>
+    </div>
+    <div class="nav-item" data-screen="profile" onclick="navigate('profile')">
+      <div class="nav-icon">👤</div>
+      <div class="nav-label">Profile</div>
+    </div>
+  </nav>
+ 
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+ 
+</div>
+ 
+<script>
+  // ===== NAVIGATION =====
+  const screens = {
+    home: 'screen-home',
+    family: 'screen-family',
+    medicines: 'screen-medicines',
+    records: 'screen-records',
+    emergency: 'screen-emergency',
+    profile: 'screen-profile',
+    pharmacy: 'screen-pharmacy',
+    appointments: 'screen-appointments',
+    timeline: 'screen-timeline',
+    analytics: 'screen-analytics',
+    notifications: 'screen-notifications',
+  };
+ 
+  const navScreens = ['home','family','medicines','records','profile'];
+  let currentScreen = 'home';
+ 
+  function navigate(screenKey) {
+    if (!screens[screenKey]) return;
+    // hide current
+    const prev = document.getElementById(screens[currentScreen]);
+    if (prev) prev.classList.remove('active');
+    // show new
+    const next = document.getElementById(screens[screenKey]);
+    if (next) {
+      next.classList.add('active');
+      next.scrollTop = 0;
+    }
+    // scroll to top if possible
+    window.scrollTo(0,0);
+    currentScreen = screenKey;
+    // update nav
+    document.querySelectorAll('.nav-item[data-screen]').forEach(item => {
+      item.classList.toggle('active', item.dataset.screen === screenKey);
+    });
+    // hide/show top header for emergency
+    const header = document.getElementById('top-header');
+    header.style.display = screenKey === 'emergency' ? 'none' : '';
+    // animate progress bars
+    setTimeout(animateProgressBars, 100);
+  }
+ 
+  // ===== FILTER TABS =====
+  document.querySelectorAll('.filter-tab').forEach(tab => {
+    tab.addEventListener('click', function() {
+      this.closest('.filter-tabs').querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+ 
+  // ===== MEDICINE TOGGLE =====
+  function toggleMed(el) {
+    el.classList.toggle('done');
+    el.textContent = el.classList.contains('done') ? '✓' : '';
+    showToast(el.classList.contains('done') ? '✅ Marked as taken!' : 'Medicine unmarked');
+  }
+ 
+  function markTaken(btn) {
+    const card = btn.closest('.medicine-card');
+    card.classList.add('taken');
+    btn.className = 'med-action-btn taken-done';
+    btn.textContent = '✓';
+    showToast('✅ Dose marked as taken!');
+  }
+ 
+  // ===== TOAST =====
+  let toastTimer;
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+  }
+ 
+  // ===== SOS =====
+  function triggerSOS() {
+    showToast('🆘 SOS activated! Calling 108 & alerting contacts…');
+    const btn = document.querySelector('.sos-btn');
+    btn.style.transform = 'scale(0.96)';
+    btn.style.boxShadow = '0 0 0 8px rgba(239,68,68,0.3), 0 8px 24px rgba(239,68,68,0.5)';
+    setTimeout(() => {
+      btn.style.transform = '';
+      btn.style.boxShadow = '';
+    }, 300);
+  }
+ 
+  // ===== RIPPLE EFFECT =====
+  document.addEventListener('click', function(e) {
+    const target = e.target.closest('button, .quick-action, .nav-item, .card, .pharmacy-card, .family-member-card, .appt-full-card, .rx-card');
+    if (!target) return;
+    const ripple = document.createElement('div');
+    ripple.className = 'ripple';
+    const rect = target.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    ripple.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px;`;
+    if (getComputedStyle(target).position === 'static') target.style.position = 'relative';
+    target.style.overflow = 'hidden';
+    target.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 600);
+  });
+ 
+  // ===== ANIMATE PROGRESS BARS =====
+  function animateProgressBars() {
+    document.querySelectorAll('.progress-fill').forEach(bar => {
+      const w = bar.style.width;
+      bar.style.width = '0';
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => { bar.style.width = w; });
+      });
+    });
+  }
+ 
+  // ===== CALENDAR DAY CLICK =====
+  document.querySelectorAll('.cal-day').forEach(day => {
+    day.addEventListener('click', function() {
+      document.querySelectorAll('.cal-day').forEach(d => d.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+ 
+  // ===== BOTTOM NAV EMERGENCY SPECIAL =====
+  document.querySelector('.nav-emergency').addEventListener('click', () => navigate('emergency'));
+ 
+  // ===== SEARCH FILTER TABS IN RECORDS =====
+  // Nav from more places
+  const extraNavs = [
+    { selector: '[onclick*="navigate"]' }
+  ];
+ 
+  // ===== INIT =====
+  window.addEventListener('load', () => {
+    animateProgressBars();
+    // stagger card entrance
+    setTimeout(() => {
+      document.querySelectorAll('.medicine-card, .family-member-card, .rx-card, .pharmacy-card').forEach((card, i) => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(12px)';
+        setTimeout(() => {
+          card.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+          card.style.opacity = '1';
+          card.style.transform = 'translateY(0)';
+        }, i * 40);
+      });
+    }, 100);
+  });
+</script>
+</body>
+</html>
+ 
